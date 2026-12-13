@@ -34,6 +34,7 @@ test('tam oyun: puanlar, gizli cevap, bitiş', () => {
   assert.equal(G.join(g, 'a', 'Ali', []), null);
   assert.equal(G.join(g, 'b', 'ali', ['a']), 'Bu isim alınmış, başka bir isim dene.');
   assert.equal(G.join(g, 'b', 'Ece', ['a']), null);
+  assert.notEqual(g.players.a.color, g.players.b.color);
   assert.equal(G.start(g), null);
 
   const on = ['a', 'b'];

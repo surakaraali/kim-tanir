@@ -58,10 +58,27 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--c2); outlin
 
 /* Lobi */
 .code { font-size: 3rem; font-weight: 800; letter-spacing: .25em; margin: .25rem 0; }
-.players { list-style: none; padding: 0; margin: 1rem 0; display: flex; flex-wrap: wrap; gap: .5rem; }
-.players li { background: var(--card); border: 2px solid var(--line); border-radius: 999px; padding: .375rem .875rem; font-weight: 600; }
-.players li.off { opacity: .45; }
-.players li.done { border-color: var(--ok); }
+
+/* Avatarlar: lobide ve soru açıkken */
+.avatars { list-style: none; padding: 0; margin: 1rem 0; display: flex; flex-wrap: wrap; gap: .75rem 1rem; }
+.av { display: flex; flex-direction: column; align-items: center; gap: .25rem; width: 3.75rem; font-size: .75rem; font-weight: 600; }
+.av .dot {
+  position: relative; display: grid; place-items: center; width: 3rem; height: 3rem; border-radius: 50%;
+  background: var(--av); color: var(--ink); font-size: 1.25rem; font-weight: 800; transition: filter .25s, opacity .25s;
+}
+.av .nm { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.av.you .dot { box-shadow: 0 0 0 3px var(--paper), 0 0 0 5px var(--ink); }
+.av.wait .dot { filter: grayscale(.7); opacity: .55; }
+.av.wait .dot::after { content: "…"; position: absolute; top: -.5rem; right: -.625rem; background: var(--card); border: 2px solid var(--line); border-radius: .625rem; padding: 0 .3rem; font-size: .875rem; line-height: 1.1; color: var(--muted); }
+.av.done .dot::after {
+  content: "✓"; position: absolute; right: -.25rem; bottom: -.25rem; display: grid; place-items: center;
+  width: 1.375rem; height: 1.375rem; border-radius: 50%; background: var(--ok); color: #fff; font-size: .75rem; border: 2px solid var(--paper);
+}
+.av.pop .dot { animation: pop .5s cubic-bezier(.3, 1.6, .5, 1); }
+.av.off { opacity: .35; }
+@keyframes pop { 0% { transform: scale(.85); } 45% { transform: translateY(-.625rem) scale(1.12); } 100% { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .av.pop .dot { animation: none; } }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* Soru */
 .progress { color: var(--muted); font-weight: 600; margin-bottom: .5rem; }

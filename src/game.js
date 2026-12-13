@@ -1,6 +1,7 @@
 // Oyun kuralları: ağdan bağımsız, saf fonksiyonlar (test edilebilsin diye ayrı).
 
 export const LIMITS = { name: 20, text: 120, questions: 30, players: 20 };
+export const COLORS = 8; // sayfadaki avatar renk sayısı
 
 const clean = (s, max) => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
 const key = (s) => s.toLocaleLowerCase('tr');
@@ -42,7 +43,12 @@ export function join(game, id, name, onlineIds) {
     delete game.picks[same];
   }
   if (!game.players[id] && Object.keys(game.players).length >= LIMITS.players) return 'Oda dolu.';
-  game.players[id] ??= { name, score: 0 };
+  if (!game.players[id]) {
+    // Boştaki ilk renk; ilk 8 kişi birbirinden farklı renkte olur.
+    const used = new Set(Object.values(game.players).map((p) => p.color));
+    const color = [...Array(COLORS).keys()].find((c) => !used.has(c)) ?? Object.keys(game.players).length % COLORS;
+    game.players[id] = { name, score: 0, color };
+  }
   game.players[id].name = name;
   return null;
 }
@@ -84,7 +90,7 @@ export function next(game) {
 export function view(game, id, onlineIds) {
   const q = game.questions[game.index];
   const players = Object.entries(game.players)
-    .map(([pid, p]) => ({ name: p.name, score: p.score, answered: pid in game.picks, online: onlineIds.includes(pid), you: pid === id }))
+    .map(([pid, p]) => ({ name: p.name, score: p.score, color: p.color, answered: pid in game.picks, online: onlineIds.includes(pid), you: pid === id }))
     .sort((a, b) => b.score - a.score);
   const out = { phase: game.phase, hostName: game.hostName, isHost: id === game.hostId, players, index: game.index, total: game.questions.length };
   if (game.phase === 'question' || game.phase === 'reveal') {

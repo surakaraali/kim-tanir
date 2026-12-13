@@ -183,9 +183,22 @@ function qCard(q, i) {
     </div>`;
 }
 
+// Rengi sunucu verir (src/game.js COLORS ile aynı sayıda), kişi yeniden bağlansa da değişmez.
+const AVATAR_COLORS = ['#f2b05e', '#7fa8d9', '#94c273', '#eba3c3', '#ab92da', '#62bdb3', '#e8876b', '#d2bd5c'];
+let answeredBefore = new Set(); // yalnızca yeni cevaplayanın avatarı zıplasın
+
+// mark: soru açıkken kim cevapladı, kim düşünüyor göster.
 function players(list, mark) {
   if (!list.length) return '<p class="muted">Henüz kimse yok. Linki paylaş.</p>';
-  return `<ul class="players">${list.map((p) => `<li class="${p.online ? '' : 'off'} ${mark && p.answered ? 'done' : ''}">${esc(p.name)}</li>`).join('')}</ul>`;
+  const items = list.map((p) => {
+    const state = !mark ? '' : p.answered ? `done ${answeredBefore.has(p.name) ? '' : 'pop'}` : 'wait';
+    return `<li class="av ${state} ${p.online ? '' : 'off'} ${p.you ? 'you' : ''}" style="--av:${AVATAR_COLORS[p.color]}">
+      <span class="dot" aria-hidden="true">${esc([...p.name][0].toLocaleUpperCase('tr'))}</span>
+      <span class="nm">${esc(p.name)}${p.you ? ' (sen)' : ''}</span>${mark ? `<span class="sr">${p.answered ? 'cevapladı' : 'düşünüyor'}</span>` : ''}
+    </li>`;
+  });
+  answeredBefore = new Set(mark ? list.filter((p) => p.answered).map((p) => p.name) : []);
+  return `<ul class="avatars">${items.join('')}</ul>`;
 }
 
 function board(list) {
@@ -230,12 +243,13 @@ function render() {
       const here = s.players.filter((p) => p.online);
       const done = here.filter((p) => p.answered).length;
       foot = host
-        ? `<p class="muted">${done}/${here.length} kişi cevapladı.</p>${players(s.players, true)}<button class="primary" id="reveal">Cevabı göster</button>`
+        ? `<p class="muted">${done}/${here.length} kişi cevapladı.</p><button class="primary" id="reveal">Cevabı göster</button>`
         : `<p class="muted">${picked ? 'Cevabın alındı. Diğerleri bekleniyor…' : `${esc(s.hostName)} sence ne cevap verdi?`}</p>`;
     }
     app.innerHTML = `
       <p class="progress">${s.index + 1} / ${s.total} · ${esc(s.hostName)} soruyor</p>
       <h2>${esc(s.question.q)}</h2>
+      ${reveal ? '' : players(s.players, true)}
       <div class="choices ${reveal ? 'reveal' : picked ? 'locked' : ''}">${choices}</div>
       ${foot}`;
     app.querySelector('.choices').onclick = (e) => {
