@@ -3,6 +3,7 @@
 export const LIMITS = { name: 20, text: 120, questions: 30, players: 20 };
 
 const clean = (s, max) => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
+const key = (s) => s.toLocaleLowerCase('tr');
 
 // Ev sahibinin gönderdiği soruları doğrular; geçersizse null döner.
 export function parseQuestions(list) {
@@ -13,6 +14,7 @@ export function parseQuestions(list) {
     const options = Array.isArray(item?.options) ? item.options.map((o) => clean(o, LIMITS.text)).filter(Boolean) : [];
     const answer = Number(item?.answer);
     if (!q || options.length < 2 || options.length > 4) return null;
+    if (new Set(options.map(key)).size !== options.length) return null; // aynı şık iki kez olursa cevap belirsiz
     if (!Number.isInteger(answer) || answer < 0 || answer >= options.length) return null;
     out.push({ q, options, answer });
   }
@@ -27,11 +29,19 @@ export function newGame(hostId, hostName, questions) {
   return { hostId, hostName, questions, phase: 'lobby', index: 0, players: {}, picks: {} };
 }
 
-export function join(game, id, name) {
+// Bağlı olmayan bir oyuncunun adıyla gelen kişi o kaydı devralır (ör. başka cihazdan dönen arkadaş).
+export function join(game, id, name, onlineIds) {
   if (id === game.hostId) return 'Ev sahibi oyuncu olarak katılamaz.';
+  if (key(name) === key(game.hostName)) return 'Bu isim alınmış, başka bir isim dene.';
+  const same = Object.keys(game.players).find((pid) => pid !== id && key(game.players[pid].name) === key(name));
+  if (same && onlineIds.includes(same)) return 'Bu isim alınmış, başka bir isim dene.';
+  if (same) {
+    game.players[id] = game.players[same];
+    delete game.players[same];
+    if (same in game.picks) game.picks[id] = game.picks[same];
+    delete game.picks[same];
+  }
   if (!game.players[id] && Object.keys(game.players).length >= LIMITS.players) return 'Oda dolu.';
-  const taken = Object.entries(game.players).some(([pid, p]) => pid !== id && p.name.toLowerCase() === name.toLowerCase());
-  if (taken || name.toLowerCase() === game.hostName.toLowerCase()) return 'Bu isim alınmış, başka bir isim dene.';
   game.players[id] ??= { name, score: 0 };
   game.players[id].name = name;
   return null;
@@ -44,13 +54,17 @@ export function start(game) {
   return null;
 }
 
-// Oyuncunun cevabı; herkes cevapladıysa true döner (otomatik göstermek için).
-export function pick(game, id, choice, onlineIds) {
+export function pick(game, id, choice) {
   const q = game.questions[game.index];
-  if (game.phase !== 'question' || !game.players[id] || id in game.picks) return false;
-  if (!Number.isInteger(choice) || choice < 0 || choice >= q.options.length) return false;
+  if (game.phase !== 'question' || !game.players[id] || id in game.picks) return;
+  if (!Number.isInteger(choice) || choice < 0 || choice >= q.options.length) return;
   game.picks[id] = choice;
-  return onlineIds.every((pid) => pid in game.picks);
+}
+
+// Bağlı oyuncuların hepsi cevapladı mı? (Cevap kendiliğinden açıklansın diye.)
+export function allPicked(game, onlineIds) {
+  const here = onlineIds.filter((pid) => pid in game.players);
+  return game.phase === 'question' && here.length > 0 && here.every((pid) => pid in game.picks);
 }
 
 export function reveal(game) {

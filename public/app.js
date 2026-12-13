@@ -22,6 +22,7 @@ let session = JSON.parse(sessionStorage.kimTanirSession || 'null'); // {code, ro
 let draft = JSON.parse(localStorage.kimTanirDraft || 'null') ?? { name: '', questions: BANK.map(([q, options]) => ({ q, options: [...options], answer: null })) };
 let ws = null;
 let state = null;
+let retries = 0;
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const saveDraft = () => (localStorage.kimTanirDraft = JSON.stringify(draft));
@@ -54,7 +55,14 @@ function connect() {
   };
   socket.onmessage = (e) => {
     const msg = JSON.parse(e.data);
-    if (msg.t === 'error') return state ? toast(msg.text) : leave(msg.text);
+    if (msg.t === 'error') {
+      if (!state) return leave(msg.text);
+      // Bu bağlantı odaya giremediyse (ör. oda yeniden başladı, ev sahibi henüz dönmedi) kapatıp yeniden dene.
+      if (!socket.joined) return ++retries > 20 ? leave(msg.text) : socket.close();
+      return toast(msg.text);
+    }
+    socket.joined = true;
+    retries = 0;
     state = msg;
     render();
   };
@@ -144,13 +152,14 @@ function renderSetup() {
       const options = q.options.map((o) => o.trim()).filter(Boolean);
       return { q: q.q.trim(), options, answer: chosen ? options.indexOf(chosen) : -1 };
     });
-    const bad = ready.findIndex((q) => !q.q || q.options.length < 2 || q.answer < 0);
+    const same = (q) => new Set(q.options.map((o) => o.toLocaleLowerCase('tr'))).size !== q.options.length;
+    const bad = ready.findIndex((q) => !q.q || q.options.length < 2 || q.answer < 0 || same(q));
     if (!ready.length) return toast('En az bir soru ekle.');
     if (bad >= 0) {
       const card = app.querySelectorAll('.qcard')[bad];
       card.classList.add('missing');
       card.scrollIntoView({ block: 'center' });
-      return toast(`${bad + 1}. soruda eksik var: soru, en az iki şık ve işaretli bir cevap gerekli.`);
+      return toast(`${bad + 1}. soruda eksik var: soru, birbirinden farklı en az iki şık ve işaretli bir cevap gerekli.`);
     }
     draft.questions = ready;
     saveDraft();
@@ -218,9 +227,10 @@ function render() {
         ${board(s.players)}
         ${host ? `<button class="primary" id="next">${last ? 'Sonuçları göster' : 'Sonraki soru'}</button>` : `<p class="muted">${esc(s.hostName)} sonraki soruya geçecek.</p>`}`;
     } else {
-      const done = s.players.filter((p) => p.answered).length;
+      const here = s.players.filter((p) => p.online);
+      const done = here.filter((p) => p.answered).length;
       foot = host
-        ? `<p class="muted">${done}/${s.players.length} kişi cevapladı.</p>${players(s.players, true)}<button class="primary" id="reveal">Cevabı göster</button>`
+        ? `<p class="muted">${done}/${here.length} kişi cevapladı.</p>${players(s.players, true)}<button class="primary" id="reveal">Cevabı göster</button>`
         : `<p class="muted">${picked ? 'Cevabın alındı. Diğerleri bekleniyor…' : `${esc(s.hostName)} sence ne cevap verdi?`}</p>`;
     }
     app.innerHTML = `
@@ -242,8 +252,9 @@ function render() {
       <p class="winner">${winners.length ? winners.join(' ve ') : 'Kimse bilemedi'}</p>
       ${board(s.players)}
       ${host ? '<button class="primary" id="again">Aynı sorularla tekrar oyna</button>' : ''}
-      <button class="link" id="leave">${host ? 'Yeni oyun kur' : 'Çık'}</button>`;
+      ${host ? '<button class="link" id="new">Yeni oyun kur</button>' : '<button class="link" id="leave">Çık</button>'}`;
     app.querySelector('#again')?.addEventListener('click', () => send({ t: 'start' }));
+    app.querySelector('#new')?.addEventListener('click', () => { leave(); renderSetup(); });
   }
   app.querySelector('#leave')?.addEventListener('click', () => leave());
 }

@@ -1,4 +1,3 @@
-import { DurableObject } from 'cloudflare:workers';
 import * as G from './game.js';
 
 export default {
@@ -12,7 +11,8 @@ export default {
 
 // Her oda bir Durable Object: oyun durumu bellekte, bağlantılar açık kaldıkça yaşar.
 // shortcut: oda boşalıp nesne kapanınca oyun silinir; kalıcı odalar istenirse ctx.storage'a yaz.
-export class Room extends DurableObject {
+// DurableObject sınıfından türetilmiyor: yalnızca fetch kullanıyoruz, böylece Node testleri de yükleyebiliyor.
+export class Room {
   game = null;
   sockets = new Map(); // ws -> kişi kimliği
 
@@ -26,7 +26,13 @@ export class Room extends DurableObject {
   }
 
   drop(ws) {
-    if (this.sockets.delete(ws)) this.broadcast();
+    if (!this.sockets.delete(ws)) return;
+    this.revealIfAllPicked(); // kalanların hepsi cevapladıysa çıkan kişiyi beklemeyelim
+    this.broadcast();
+  }
+
+  revealIfAllPicked() {
+    if (this.game && G.allPicked(this.game, this.online())) G.reveal(this.game);
   }
 
   online() {
@@ -64,7 +70,7 @@ export class Room extends DurableObject {
       const name = G.cleanName(msg.name);
       if (!id || !name) return fail('Bir isim yaz.');
       if (id !== this.game.hostId) {
-        const err = G.join(this.game, id, name);
+        const err = G.join(this.game, id, name, this.online());
         if (err) return fail(err);
       }
       this.sockets.set(ws, id);
@@ -74,8 +80,8 @@ export class Room extends DurableObject {
     const isHost = known === this.game.hostId;
 
     if (msg.t === 'pick') {
-      const players = this.online().filter((p) => p in this.game.players);
-      if (G.pick(this.game, known, msg.choice, players)) G.reveal(this.game);
+      G.pick(this.game, known, msg.choice);
+      this.revealIfAllPicked();
     } else if (isHost && msg.t === 'start') {
       const err = G.start(this.game);
       if (err) return fail(err);
