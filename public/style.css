@@ -1,0 +1,96 @@
+:root {
+  --paper: #f6efe4;
+  --card: #fffaf2;
+  --ink: #2a2320;
+  --muted: #7a6d64;
+  --line: #e4d8c7;
+  --accent: #d9482f;
+  --ok: #2f7d5b;
+  --c0: #d9482f;
+  --c1: #c98a12;
+  --c2: #2b7a87;
+  --c3: #7b4a8c;
+  font-family: ui-rounded, "SF Pro Rounded", system-ui, -apple-system, "Segoe UI", sans-serif;
+  color: var(--ink);
+  background: var(--paper);
+}
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100dvh; }
+main { max-width: 34rem; margin: 0 auto; padding: 2rem 1.25rem 4rem; }
+
+h1 { font-size: 2.75rem; line-height: 1; margin: 0 0 .5rem; letter-spacing: -.02em; }
+h1 span { color: var(--accent); }
+h2 { font-size: 1.5rem; margin: 0 0 1rem; line-height: 1.2; }
+p { line-height: 1.5; }
+.muted { color: var(--muted); }
+.small { font-size: .875rem; }
+
+label { display: block; font-weight: 600; margin: 1rem 0 .375rem; }
+input[type=text] {
+  width: 100%; font: inherit; padding: .75rem .875rem; border: 2px solid var(--line);
+  border-radius: .75rem; background: var(--card); color: var(--ink);
+}
+input[type=text]:focus { outline: none; border-color: var(--ink); }
+#code { text-transform: uppercase; letter-spacing: .3em; font-weight: 700; }
+
+button {
+  font: inherit; font-weight: 700; cursor: pointer; border: 2px solid var(--ink);
+  border-radius: .75rem; padding: .75rem 1.125rem; background: var(--card); color: var(--ink);
+}
+button.primary { background: var(--ink); color: var(--paper); width: 100%; margin-top: 1.25rem; padding: 1rem; }
+button.link { border: 0; background: none; padding: .25rem; text-decoration: underline; font-weight: 500; color: var(--muted); }
+button:disabled { opacity: .45; cursor: default; }
+button:focus-visible, input:focus-visible { outline: 3px solid var(--c2); outline-offset: 2px; }
+
+.row { display: flex; gap: .75rem; align-items: center; }
+.row > * { flex: 1; }
+.divider { text-align: center; color: var(--muted); margin: 1.5rem 0 .5rem; }
+
+/* Kurulum: soru kartları */
+.qcard { background: var(--card); border: 2px solid var(--line); border-radius: 1rem; padding: 1rem; margin-bottom: .875rem; }
+.qcard .qtext { font-weight: 700; }
+.qcard .opts { display: grid; gap: .5rem; margin-top: .625rem; }
+.qcard .opt { display: flex; gap: .5rem; align-items: center; }
+.qcard .opt input[type=radio] { width: 1.25rem; height: 1.25rem; accent-color: var(--accent); flex: none; }
+.qcard .opt input[type=text] { padding: .5rem .625rem; border-width: 1.5px; }
+.qcard .head { display: flex; justify-content: space-between; align-items: baseline; color: var(--muted); font-size: .875rem; }
+.qcard.missing { border-color: var(--accent); }
+
+/* Lobi */
+.code { font-size: 3rem; font-weight: 800; letter-spacing: .25em; margin: .25rem 0; }
+.players { list-style: none; padding: 0; margin: 1rem 0; display: flex; flex-wrap: wrap; gap: .5rem; }
+.players li { background: var(--card); border: 2px solid var(--line); border-radius: 999px; padding: .375rem .875rem; font-weight: 600; }
+.players li.off { opacity: .45; }
+.players li.done { border-color: var(--ok); }
+
+/* Soru */
+.progress { color: var(--muted); font-weight: 600; margin-bottom: .5rem; }
+.choices { display: grid; gap: .75rem; margin-top: 1.25rem; }
+.choice {
+  --c: var(--c0); text-align: left; border: 0; color: #fff; background: var(--c);
+  padding: 1.125rem 1.25rem; font-size: 1.125rem; border-radius: 1rem; min-height: 3.75rem;
+}
+.choice:nth-child(2) { --c: var(--c1); }
+.choice:nth-child(3) { --c: var(--c2); }
+.choice:nth-child(4) { --c: var(--c3); }
+.choice.mine { box-shadow: 0 0 0 4px var(--paper), 0 0 0 7px var(--c); }
+.choices.locked .choice:not(.mine) { opacity: .4; }
+.choices.reveal .choice { opacity: .35; }
+.choices.reveal .choice.right { opacity: 1; box-shadow: 0 0 0 4px var(--paper), 0 0 0 7px var(--ok); }
+.who { display: block; font-size: .875rem; font-weight: 500; margin-top: .25rem; opacity: .95; }
+
+/* Skor */
+.board { list-style: none; padding: 0; margin: 1rem 0; counter-reset: r; }
+.board li {
+  counter-increment: r; display: flex; justify-content: space-between; padding: .75rem 1rem;
+  background: var(--card); border: 2px solid var(--line); border-radius: .75rem; margin-bottom: .5rem; font-weight: 600;
+}
+.board li::before { content: counter(r) "."; color: var(--muted); width: 2rem; }
+.board li span:first-of-type { flex: 1; }
+.board li.you { border-color: var(--ink); }
+.winner { font-size: 1.75rem; font-weight: 800; color: var(--accent); margin: .5rem 0 0; }
+
+#toast {
+  position: fixed; left: 50%; bottom: 1.5rem; transform: translateX(-50%); margin: 0;
+  background: var(--ink); color: var(--paper); padding: .75rem 1.125rem; border-radius: .75rem; max-width: 90vw;
+}
