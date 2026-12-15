@@ -238,27 +238,31 @@ export function createScene(svg, { onTap } = {}) {
   };
 }
 
-// Sayfanın arkasında yağan kar (hareket azaltma açıksa durur).
+// Sahnenin içinde yağan kar (hareket azaltma açıksa durur). Sahne sayfadan kalkınca döngü de biter.
 export function startSnow(canvas) {
-  if (reduced) return;
+  if (reduced || !canvas) return;
   const ctx = canvas.getContext('2d');
+  let w = 0;
+  let h = 0;
   let flakes = [];
   const resize = () => {
     const dpr = Math.min(2, devicePixelRatio || 1);
-    canvas.width = innerWidth * dpr;
-    canvas.height = innerHeight * dpr;
+    w = canvas.clientWidth;
+    h = canvas.clientHeight;
+    canvas.width = w * dpr;
+    canvas.height = h * dpr;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    flakes = Array.from({ length: Math.round(innerWidth / 9) }, (_, i) => ({ x: Math.random() * innerWidth, y: Math.random() * innerHeight, r: 0.6 + Math.random() * 2.2, s: 0.25 + Math.random() * 0.8, p: i }));
+    flakes = Array.from({ length: Math.round(w / 8) }, (_, i) => ({ x: Math.random() * w, y: Math.random() * h, r: 0.6 + Math.random() * 1.8, s: 0.2 + Math.random() * 0.6, p: i }));
   };
-  resize();
-  addEventListener('resize', resize);
+  new ResizeObserver(resize).observe(canvas);
   const tick = (t) => {
-    ctx.clearRect(0, 0, innerWidth, innerHeight);
+    if (!canvas.isConnected) return;
+    ctx.clearRect(0, 0, w, h);
     ctx.fillStyle = 'rgba(255,255,255,.8)';
     for (const f of flakes) {
       f.y += f.s;
       f.x += Math.sin(t / 1400 + f.p) * 0.3;
-      if (f.y > innerHeight + 4) { f.y = -4; f.x = Math.random() * innerWidth; }
+      if (f.y > h + 4) { f.y = -4; f.x = Math.random() * w; }
       ctx.beginPath();
       ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
       ctx.fill();
