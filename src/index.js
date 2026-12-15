@@ -1,6 +1,5 @@
 import { QUESTIONS } from '../public/questions.js';
 
-const LEVELS = 10;
 const level = (correct) => Math.floor(correct / 2); // 20 soru, 10 kat: her 2 doğru bir kat yukarı
 const MAX_BALLS = 300; // bir ağaçta en fazla top
 const MAX_BODY = 4096;
@@ -76,7 +75,7 @@ async function treeView(db, tree, token) {
     you: b.token === token,
   }));
   const mine = results.find((b) => b.token === token);
-  return { id: tree.id, ownerName: tree.owner_name, total: QUESTIONS.length, levels: LEVELS, balls, you: mine ? { answered: mine.answered, correct: mine.correct } : null };
+  return { id: tree.id, ownerName: tree.owner_name, total: QUESTIONS.length, balls, you: mine ? { answered: mine.answered, correct: mine.correct } : null };
 }
 
 async function addBall(db, tree, token, body) {
@@ -91,8 +90,12 @@ async function addBall(db, tree, token, body) {
       await db.prepare('INSERT INTO balls (tree_id, token, name, name_key, created_at) VALUES (?, ?, ?, ?, ?)')
         .bind(tree.id, token, name, nameKey(name), Date.now()).run();
     } catch (e) {
-      if (String(e.message).includes('name_key')) return fail('Bu isimde bir top zaten var, başka bir isim yaz', 409);
-      if (!String(e.message).includes('token')) throw e; // aynı tarayıcıdan iki istek: ilki kazandı
+      if (String(e.message).includes('name_key')) {
+        // Başka tarayıcıdan dönen arkadaş (ör. Instagram'dan açıp sonra Safari'den) bitmemiş topuna devam eder; bitmiş toplar kilitli.
+        const moved = await db.prepare('UPDATE balls SET token = ? WHERE tree_id = ? AND name_key = ? AND answered < ?')
+          .bind(token, tree.id, nameKey(name), QUESTIONS.length).run();
+        if (!moved.meta.changes) return fail('Bu isimde bir top zaten var, başka bir isim yaz', 409);
+      } else if (!String(e.message).includes('token')) throw e; // aynı tarayıcıdan iki istek: ilki kazandı
     }
   }
   return json(await treeView(db, tree, token));
@@ -105,10 +108,9 @@ async function answer(db, tree, token, body) {
   const right = JSON.parse(tree.answers)[q];
   const hit = choice === right ? 1 : 0;
   // Yalnızca sıradaki soru kabul edilir; çift dokunuş ya da geri dönüp yeniden cevaplama sayılmaz.
-  const res = await db.prepare('UPDATE balls SET answered = answered + 1, correct = correct + ?, choices = choices || ? WHERE tree_id = ? AND token = ? AND answered = ?')
-    .bind(hit, String(choice), tree.id, token, q).run();
-  if (!res.meta.changes) return fail('Bu soru zaten cevaplandı', 409);
-  const ball = await db.prepare('SELECT answered, correct FROM balls WHERE tree_id = ? AND token = ?').bind(tree.id, token).first();
+  const ball = await db.prepare('UPDATE balls SET answered = answered + 1, correct = correct + ?, choices = choices || ? WHERE tree_id = ? AND token = ? AND answered = ? RETURNING answered, correct')
+    .bind(hit, String(choice), tree.id, token, q).first();
+  if (!ball) return fail('Bu soru zaten cevaplandı', 409);
   return json({ hit: !!hit, answer: right, answered: ball.answered, correct: ball.correct, level: level(ball.correct) });
 }
 

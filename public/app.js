@@ -376,7 +376,7 @@ function playPage(tree) {
       fb.className = 'feedback up';
     } else if (r.hit) {
       scene.hop(me.n);
-      fb.textContent = 'Doğru, bir doğru daha ve bir dal yukarı';
+      fb.textContent = answered < tree.total ? 'Doğru, bir doğru daha ve bir dal yukarı' : 'Doğru';
       fb.className = 'feedback up';
     } else {
       scene.hop(me.n, 'shake');

@@ -46,7 +46,6 @@ test('arkadaş top asar, bildikçe kat çıkar, aynı soru iki kez sayılmaz', a
   const { id } = await call(e, 'POST', '/api/trees', { name: 'Şura', answers });
   assert.equal((await call(e, 'POST', `/api/trees/${id}/balls`, { name: 'şura' }, SELIN)).status, 409);
   await call(e, 'POST', `/api/trees/${id}/balls`, { name: 'Selin' }, SELIN);
-  assert.equal((await call(e, 'POST', `/api/trees/${id}/balls`, { name: 'selin' }, AHMET)).status, 409);
 
   const first = await call(e, 'POST', `/api/trees/${id}/answer`, { q: 0, choice: 0 }, SELIN);
   assert.deepEqual([first.hit, first.answer, first.level], [true, 0, 0]);
@@ -85,4 +84,31 @@ test('karşılaştırma: yalnızca sahibi ve bitiren görür, sayılar doğru', 
   for (let q = 0; q < QUESTIONS.length; q++) await call(e, 'POST', `/api/trees/${id}/answer`, { q, choice: answers[q] }, AHMET);
   const ahmet = await (await stats(AHMET)).json();
   assert.deepEqual(ahmet.questions[0], { answer: 0, counts: [1, 1], yours: 0 });
+});
+
+test('başka tarayıcıdan dönen arkadaş bitmemiş topuna devam eder, bitmiş top kilitli', async () => {
+  const e = env();
+  const { id } = await call(e, 'POST', '/api/trees', { name: 'Şura', answers });
+  const SAFARI = 'selin-safari-0000000003';
+  await call(e, 'POST', `/api/trees/${id}/balls`, { name: 'Selin' }, SELIN);
+  await call(e, 'POST', `/api/trees/${id}/answer`, { q: 0, choice: 0 }, SELIN);
+
+  const back = await call(e, 'POST', `/api/trees/${id}/balls`, { name: 'selin' }, SAFARI);
+  assert.equal(back.status, 200);
+  assert.equal(back.you.answered, 1); // kaldığı yerden
+  assert.equal(back.balls.length, 1); // ikinci bir top açılmadı
+  assert.equal((await call(e, 'POST', `/api/trees/${id}/answer`, { q: 1, choice: 1 }, SELIN)).status, 409); // eski tarayıcı artık oynayamaz
+
+  for (let q = 1; q < QUESTIONS.length; q++) await call(e, 'POST', `/api/trees/${id}/answer`, { q, choice: answers[q] }, SAFARI);
+  assert.equal((await call(e, 'POST', `/api/trees/${id}/balls`, { name: 'Selin' }, AHMET)).status, 409); // bitmiş top alınamaz
+});
+
+test('başka siteden gelen istek reddedilir', async () => {
+  const e = env();
+  const res = await worker.fetch(new Request('https://kim.test/api/trees', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Origin: 'https://kotu.example' },
+    body: JSON.stringify({ name: 'Şura', answers }),
+  }), e);
+  assert.equal(res.status, 403);
 });
