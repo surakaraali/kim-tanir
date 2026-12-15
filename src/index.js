@@ -35,14 +35,15 @@ export default {
 async function api(request, db, path) {
   if (request.method === 'POST' && path === '/api/trees') return createTree(db, await readBody(request));
 
-  const m = path.match(/^\/api\/trees\/([a-z0-9]{8})(\/balls|\/answer)?$/);
+  const m = path.match(/^\/api\/trees\/([a-z0-9]{8})(\/balls|\/answer|\/stats)?$/);
   if (!m) return fail('Bulunamadı.', 404);
-  const tree = await db.prepare('SELECT id, owner_name, answers FROM trees WHERE id = ?').bind(m[1]).first();
+  const tree = await db.prepare('SELECT id, owner_name, answers, owner_key FROM trees WHERE id = ?').bind(m[1]).first();
   if (!tree) return fail('Böyle bir ağaç yok.', 404);
   const token = request.headers.get('X-Token') ?? '';
 
   if (request.method === 'GET' && !m[2]) return json(await treeView(db, tree, token));
-  if (request.method !== 'POST' || !m[2] || !/^[\w-]{16,64}$/.test(token)) return fail('Geçersiz istek.');
+  if (request.method === 'GET' && m[2] === '/stats') return stats(db, tree, token, request.headers.get('X-Owner'));
+  if (request.method !== 'POST' || !m[2] || m[2] === '/stats' || !/^[\w-]{16,64}$/.test(token)) return fail('Geçersiz istek.');
   const body = await readBody(request);
   if (!body) return fail('Geçersiz istek.');
   if (m[2] === '/balls') return addBall(db, tree, token, body);
@@ -57,9 +58,10 @@ async function createTree(db, body) {
     answers.every((a, i) => Number.isInteger(a) && a >= 0 && a < QUESTIONS[i].options.length);
   if (!valid) return fail('Her soruya bir cevap seç.');
   const id = newId();
-  await db.prepare('INSERT INTO trees (id, owner_name, answers, created_at) VALUES (?, ?, ?, ?)')
-    .bind(id, name, JSON.stringify(answers), Date.now()).run();
-  return json({ id }, 201);
+  const ownerKey = crypto.randomUUID(); // yalnızca kuranın tarayıcısında durur, karşılaştırmayı açar
+  await db.prepare('INSERT INTO trees (id, owner_name, answers, owner_key, created_at) VALUES (?, ?, ?, ?, ?)')
+    .bind(id, name, JSON.stringify(answers), ownerKey, Date.now()).run();
+  return json({ id, ownerKey }, 201);
 }
 
 // Ağacı herkes görebilir; doğru cevaplar hiçbir zaman gönderilmez.
@@ -103,9 +105,25 @@ async function answer(db, tree, token, body) {
   const right = JSON.parse(tree.answers)[q];
   const hit = choice === right ? 1 : 0;
   // Yalnızca sıradaki soru kabul edilir; çift dokunuş ya da geri dönüp yeniden cevaplama sayılmaz.
-  const res = await db.prepare('UPDATE balls SET answered = answered + 1, correct = correct + ? WHERE tree_id = ? AND token = ? AND answered = ?')
-    .bind(hit, tree.id, token, q).run();
+  const res = await db.prepare('UPDATE balls SET answered = answered + 1, correct = correct + ?, choices = choices || ? WHERE tree_id = ? AND token = ? AND answered = ?')
+    .bind(hit, String(choice), tree.id, token, q).run();
   if (!res.meta.changes) return fail('Bu soru zaten cevaplandı.', 409);
   const ball = await db.prepare('SELECT answered, correct FROM balls WHERE tree_id = ? AND token = ?').bind(tree.id, token).first();
   return json({ hit: !!hit, answer: right, answered: ball.answered, correct: ball.correct, level: level(ball.correct) });
+}
+
+// Soru soru kim ne dedi. Cevapları içerdiği için yalnızca ağacın sahibi ve oyunu bitiren görür.
+async function stats(db, tree, token, ownerKey) {
+  const { results } = await db.prepare('SELECT token, answered, choices FROM balls WHERE tree_id = ?').bind(tree.id).all();
+  const mine = results.find((b) => b.token === token);
+  const isOwner = !!tree.owner_key && ownerKey === tree.owner_key;
+  if (!isOwner && !(mine && mine.answered >= QUESTIONS.length)) return fail('Karşılaştırma oyunu bitirince açılır.', 403);
+  const answers = JSON.parse(tree.answers);
+  return json({
+    questions: QUESTIONS.map((q, i) => {
+      const counts = q.options.map(() => 0);
+      for (const b of results) if (b.choices.length > i) counts[Number(b.choices[i])]++;
+      return { answer: answers[i], counts, yours: mine && mine.choices.length > i ? Number(mine.choices[i]) : null };
+    }),
+  });
 }

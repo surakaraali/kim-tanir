@@ -123,6 +123,18 @@ label { display: block; font-weight: 600; margin: 1rem 0 .375rem; }
 .ranks .name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ranks .lvl { color: var(--gold); font-weight: 800; }
 .ranks .lvl.playing { color: var(--muted); font-weight: 600; }
+/* Soru soru karşılaştırma */
+.stats { list-style: none; padding: 0; margin: 1rem 0; display: grid; gap: .625rem; }
+.stats li { background: rgba(255,255,255,.08); border-radius: 1rem; padding: .75rem .875rem; }
+.stats .sq { font-weight: 700; margin: 0 0 .375rem; }
+.poll { display: grid; grid-template-columns: minmax(0, 1.7fr) 1fr 2.5rem; align-items: center; gap: .5rem; margin: .25rem 0; font-weight: 600; }
+.poll em { font-style: normal; color: var(--muted); font-weight: 500; }
+.pb { height: .625rem; background: rgba(255,255,255,.12); border-radius: 1rem; overflow: hidden; }
+.pb span { display: block; height: 100%; background: var(--muted); border-radius: inherit; }
+.poll.right .pl { color: var(--gold); }
+.poll.right .pb span { background: var(--gold); }
+.pp { text-align: right; font-variant-numeric: tabular-nums; }
+.stats .sn { margin: .25rem 0 0; color: var(--muted); font-size: .875rem; }
 .owned { display: grid; gap: .5rem; margin-top: 1.5rem; }
 .owned a { color: var(--snow); background: rgba(255,255,255,.08); border-radius: 1rem; padding: .75rem 1rem; text-decoration: none; font-weight: 600; }
 

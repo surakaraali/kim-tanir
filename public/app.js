@@ -18,8 +18,8 @@ function toast(text, ms = 2600) {
   toast.t = setTimeout(() => (toastEl.hidden = true), ms);
 }
 
-async function api(method, path, body) {
-  const res = await fetch(path, { method, headers: { 'Content-Type': 'application/json', 'X-Token': token }, body: body && JSON.stringify(body) });
+async function api(method, path, body, headers = {}) {
+  const res = await fetch(path, { method, headers: { 'Content-Type': 'application/json', 'X-Token': token, ...headers }, body: body && JSON.stringify(body) });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw Object.assign(new Error(data.error || 'Bir şeyler ters gitti, tekrar dene.'), { status: res.status });
   return data;
@@ -146,8 +146,8 @@ function setupPage() {
 async function createTree(d) {
   app.innerHTML = '<p class="center muted" style="margin-top:40dvh">Ağacın süsleniyor…</p>';
   try {
-    const { id } = await api('POST', '/api/trees', { name: d.name, answers: d.answers });
-    localStorage.kimTanirOwned = JSON.stringify([{ id, name: d.name }, ...owned()]);
+    const { id, ownerKey } = await api('POST', '/api/trees', { name: d.name, answers: d.answers });
+    localStorage.kimTanirOwned = JSON.stringify([{ id, name: d.name, ownerKey }, ...owned()]);
     localStorage.removeItem('kimTanirDraft');
     sessionStorage.kimTanirNew = id;
     go(`/a/${id}`);
@@ -168,6 +168,31 @@ function ranks(balls, total) {
       <span class="name">${esc(b.name)}${b.you ? ' (sen)' : ''}</span>
       <span class="lvl ${b.done ? '' : 'playing'}">${b.done ? levelText(b) : `${b.answered}/${total} · ${levelText(b)}`}</span>
     </li>`).join('')}</ol>`;
+}
+
+// Soru soru kim ne dedi: en çok yanılınan sorular en üstte, ilk 5'i açık.
+function statsHtml(data, ownerName, isOwner) {
+  const rows = data.questions
+    .map((r, i) => ({ ...r, i, total: r.counts.reduce((a, b) => a + b, 0) }))
+    .filter((r) => r.total > 0)
+    .sort((a, b) => a.counts[a.answer] / a.total - b.counts[b.answer] / b.total || a.i - b.i);
+  if (!rows.length) return '';
+  const items = rows.map((r, k) => {
+    const q = QUESTIONS[r.i];
+    const pct = (c) => Math.round((r.counts[c] / r.total) * 100);
+    const opts = q.options.map((o, c) => `
+      <div class="poll ${c === r.answer ? 'right' : ''}">
+        <span class="pl">${esc(o)}${c === r.answer ? ' ✓' : ''}${r.yours === c ? ' <em>· sen</em>' : ''}</span>
+        <span class="pb"><span style="width:${pct(c)}%"></span></span>
+        <span class="pp">%${pct(c)}</span>
+      </div>`).join('');
+    return `<li${k >= 5 ? ' class="more" hidden' : ''}><p class="sq">${esc(q.q)}</p>${opts}<p class="sn">${r.total} kişiden ${r.counts[r.answer]} kişi bildi</p></li>`;
+  }).join('');
+  return `
+    <h2 style="margin-top:1.75rem">${isOwner ? 'Seni en az tanıdıkları sorular' : 'Herkes ne dedi?'}</h2>
+    <p class="muted" style="margin-top:-.5rem">${isOwner ? '✓ senin cevabın.' : `✓ ${esc(ownerName)} böyle cevapladı.`} En çok yanılınan sorular en üstte.</p>
+    <ol class="stats">${items}</ol>
+    ${rows.length > 5 ? '<button class="ghost" id="more">Tüm soruları göster</button>' : ''}`;
 }
 
 const verdict = (level) =>
@@ -212,7 +237,7 @@ async function treePage(id) {
     bottom = `<form id="join"><label for="name">Adın</label><input id="name" type="text" maxlength="20" autocomplete="given-name" value="${esc(localStorage.kimTanirName ?? '')}" required>
       <button class="primary">Topumu as, başla</button></form>`;
   }
-  app.innerHTML = `${top}${sceneHtml()}${bottom}<div id="ranks">${ranks(tree.balls, tree.total)}</div>
+  app.innerHTML = `${top}${sceneHtml()}${bottom}<div id="stats"></div><div id="ranks">${ranks(tree.balls, tree.total)}</div>
     <a class="button ghost" href="/" data-go>Kim Tanır? ana sayfa</a>`;
 
   let balls = tree.balls;
@@ -244,6 +269,26 @@ async function treePage(id) {
     }
   });
 
+  // Karşılaştırma yalnızca sahibine ve oyunu bitirene açık; "tümünü göster" açıkken yenilemede kapanmasın.
+  const ownerKey = owned().find((t) => t.id === id)?.ownerKey;
+  const canSee = (isOwner && ownerKey) || you?.done;
+  const loadStats = async () => {
+    if (!canSee) return;
+    try {
+      const box = app.querySelector('#stats');
+      const open = box.dataset.open;
+      box.innerHTML = statsHtml(await api('GET', `/api/trees/${id}/stats`, null, ownerKey ? { 'X-Owner': ownerKey } : {}), tree.ownerName, isOwner);
+      const showAll = () => {
+        box.dataset.open = 1;
+        box.querySelectorAll('.more').forEach((li) => (li.hidden = false));
+        box.querySelector('#more')?.remove();
+      };
+      if (open) showAll();
+      box.querySelector('#more')?.addEventListener('click', showAll);
+    } catch {}
+  };
+  loadStats();
+
   // Ağaç sayfası açıkken yeni toplar ve ilerlemeler kendiliğinden gelsin.
   poll = setInterval(async () => {
     if (document.hidden) return;
@@ -252,6 +297,7 @@ async function treePage(id) {
       balls = fresh.balls;
       scene.update(balls);
       app.querySelector('#ranks').innerHTML = ranks(balls, fresh.total);
+      loadStats();
     } catch {}
   }, 15000);
 }

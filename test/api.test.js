@@ -8,7 +8,7 @@ import { QUESTIONS } from '../public/questions.js';
 // Gerçek SQLite üzerinde D1'in kullandığımız kadarı.
 function env() {
   const db = new DatabaseSync(':memory:');
-  db.exec(readFileSync(new URL('../migrations/0001_init.sql', import.meta.url), 'utf8'));
+  for (const f of ['0001_init.sql', '0002_choices.sql']) db.exec(readFileSync(new URL(`../migrations/${f}`, import.meta.url), 'utf8'));
   const stmt = (sql, args = []) => ({
     bind: (...a) => stmt(sql, a),
     first: async () => db.prepare(sql).get(...args) ?? null,
@@ -32,11 +32,13 @@ const AHMET = 'ahmet-token-0000000002';
 test('ağaç kurulur, doğru cevaplar dışarı sızmaz', async () => {
   const e = env();
   assert.equal((await call(e, 'POST', '/api/trees', { name: 'Şura', answers: answers.slice(1) })).status, 400);
-  const { id, status } = await call(e, 'POST', '/api/trees', { name: 'Şura', answers });
+  const { id, status, ownerKey } = await call(e, 'POST', '/api/trees', { name: 'Şura', answers });
   assert.equal(status, 201);
+  assert.ok(ownerKey);
   const tree = await call(e, 'GET', `/api/trees/${id}`);
   assert.equal(tree.ownerName, 'Şura');
   assert.ok(!JSON.stringify(tree).includes('answers'));
+  assert.ok(!JSON.stringify(tree).includes(ownerKey));
 });
 
 test('arkadaş top asar, bildikçe kat çıkar, aynı soru iki kez sayılmaz', async () => {
@@ -63,4 +65,24 @@ test('arkadaş top asar, bildikçe kat çıkar, aynı soru iki kez sayılmaz', a
   const tree = await call(e, 'GET', `/api/trees/${id}`, null, AHMET);
   assert.deepEqual(tree.balls.map((b) => [b.name, b.level, b.done, b.you]), [['Selin', 1, false, false], ['Ahmet', 10, true, true]]);
   assert.deepEqual(tree.you, { answered: 20, correct: 20 });
+});
+
+test('karşılaştırma: yalnızca sahibi ve bitiren görür, sayılar doğru', async () => {
+  const e = env();
+  const { id, ownerKey } = await call(e, 'POST', '/api/trees', { name: 'Şura', answers });
+  const stats = (token, owner) => worker.fetch(new Request(`https://kim.test/api/trees/${id}/stats`, { headers: { 'X-Token': token ?? '', ...(owner ? { 'X-Owner': owner } : {}) } }), e);
+
+  await call(e, 'POST', `/api/trees/${id}/balls`, { name: 'Selin' }, SELIN);
+  await call(e, 'POST', `/api/trees/${id}/answer`, { q: 0, choice: 1 }, SELIN);
+  assert.equal((await stats(SELIN)).status, 403); // bitirmeden cevaplar görünmez
+  assert.equal((await stats(SELIN, 'yanlis-anahtar')).status, 403);
+
+  const owner = await (await stats(null, ownerKey)).json();
+  assert.deepEqual(owner.questions[0], { answer: 0, counts: [0, 1], yours: null });
+  assert.deepEqual(owner.questions[1].counts, [0, 0]);
+
+  await call(e, 'POST', `/api/trees/${id}/balls`, { name: 'Ahmet' }, AHMET);
+  for (let q = 0; q < QUESTIONS.length; q++) await call(e, 'POST', `/api/trees/${id}/answer`, { q, choice: answers[q] }, AHMET);
+  const ahmet = await (await stats(AHMET)).json();
+  assert.deepEqual(ahmet.questions[0], { answer: 0, counts: [1, 1], yours: 0 });
 });
