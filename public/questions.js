@@ -1,0 +1,23 @@
+// 20 sabit soru, her biri iki şıklı: sayfa ve sunucu aynı listeyi kullanır (sunucu yalnızca şık sayısını denetler).
+export const QUESTIONS = [
+  ['Hangi mevsim?', ['Yaz', 'Kış']],
+  ['Sabah ilk ne içerim?', ['Çay', 'Kahve']],
+  ['Tatilde nereye giderim?', ['Deniz kenarı', 'Dağ evi']],
+  ['Hangisini daha çok severim?', ['Kedi', 'Köpek']],
+  ['Film gecesinde ne açarım?', ['Komedi', 'Korku']],
+  ['Ben hangisiyim?', ['Gece kuşu', 'Sabah insanı']],
+  ['Mesajlara nasıl dönerim?', ['Hemen dönerim', 'Görürüm, unuturum']],
+  ['Hangisine dayanamam?', ['Tatlı', 'Tuzlu']],
+  ['Cumartesi akşamı ne yaparım?', ['Evde film', 'Dışarıda eğlence']],
+  ['Ben nasıl biriyim?', ['Her şeyi planlarım', 'Son dakikacıyım']],
+  ['Buluşmalara nasıl gelirim?', ['Erkenden', 'Geç kalarak']],
+  ['Bir süper gücüm olsa?', ['Uçmak', 'Görünmez olmak']],
+  ['Acıkınca hangisi?', ['Pizza', 'Döner']],
+  ['Akşam keyfim hangisi?', ['Kitap', 'Dizi']],
+  ['Yılbaşı gecesini nerede geçiririm?', ['Evde', 'Dışarıda']],
+  ['Yılbaşı sofrasında ilk neye uzanırım?', ['Mezeler', 'Tatlılar']],
+  ['Yeni yıl kararlarım ne olur?', ['Tutarım', 'Ocak bitmeden bırakırım']],
+  ['Hangi hediye beni daha mutlu eder?', ['Sürpriz bir şey', 'İstediğim şey']],
+  ['Kar yağınca ne yaparım?', ['Dışarı koşarım', 'Battaniyeye sarılırım']],
+  ['Geri sayımda ne yaparım?', ['Bağırarak sayarım', 'Uyuyakalmışımdır']],
+].map(([q, options]) => ({ q, options }));

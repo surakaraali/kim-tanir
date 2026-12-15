@@ -4,9 +4,10 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "wrangler dev --port 8791 --ip 127.0.0.1",
+    "dev": "wrangler d1 migrations apply kim-tanir-db --local && wrangler dev --port 8791 --ip 127.0.0.1",
     "deploy": "wrangler deploy",
-    "test": "node --test"
+    "test": "node --test",
+    "db:migrate:remote": "wrangler d1 migrations apply kim-tanir-db --remote"
   },
   "devDependencies": {
     "wrangler": "^4.157.0"

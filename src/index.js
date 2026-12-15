@@ -1,93 +1,111 @@
-import * as G from './game.js';
+import { QUESTIONS } from '../public/questions.js';
+
+const LEVELS = 10;
+const level = (correct) => Math.floor(correct / 2); // 20 soru, 10 kat: her 2 doğru bir kat yukarı
+const MAX_BALLS = 300; // bir ağaçta en fazla top
+const MAX_BODY = 4096;
+
+const json = (data, status = 200) =>
+  new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } });
+const fail = (error, status = 400) => json({ error }, status);
+const cleanName = (s) => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, 20);
+const nameKey = (s) => s.toLocaleLowerCase('tr');
+
+function newId() {
+  const letters = 'abcdefghjkmnpqrstuvwxyz23456789';
+  return Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => letters[b % letters.length]).join('');
+}
+
+async function readBody(request) {
+  const text = await request.text();
+  if (text.length > MAX_BODY) return null;
+  try { return JSON.parse(text); } catch { return null; }
+}
 
 export default {
   async fetch(request, env) {
-    const m = new URL(request.url).pathname.match(/^\/ws\/([A-Z]{4})$/);
-    if (!m) return env.ASSETS.fetch(request);
-    if (request.headers.get('Upgrade') !== 'websocket') return new Response('WebSocket bekleniyor', { status: 426 });
-    return env.ROOMS.get(env.ROOMS.idFromName(m[1])).fetch(request);
+    const url = new URL(request.url);
+    if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(request);
+    const origin = request.headers.get('Origin');
+    if (request.method === 'POST' && origin && new URL(origin).host !== url.host) return fail('İzin yok.', 403);
+    return api(request, env.DB, url.pathname);
   },
 };
 
-// Her oda bir Durable Object: oyun durumu bellekte, bağlantılar açık kaldıkça yaşar.
-// shortcut: oda boşalıp nesne kapanınca oyun silinir; kalıcı odalar istenirse ctx.storage'a yaz.
-// DurableObject sınıfından türetilmiyor: yalnızca fetch kullanıyoruz, böylece Node testleri de yükleyebiliyor.
-export class Room {
-  game = null;
-  sockets = new Map(); // ws -> kişi kimliği
+async function api(request, db, path) {
+  if (request.method === 'POST' && path === '/api/trees') return createTree(db, await readBody(request));
 
-  async fetch() {
-    const [client, server] = Object.values(new WebSocketPair());
-    server.accept();
-    server.addEventListener('message', (e) => this.onMessage(server, e.data));
-    server.addEventListener('close', () => this.drop(server));
-    server.addEventListener('error', () => this.drop(server));
-    return new Response(null, { status: 101, webSocket: client });
-  }
+  const m = path.match(/^\/api\/trees\/([a-z0-9]{8})(\/balls|\/answer)?$/);
+  if (!m) return fail('Bulunamadı.', 404);
+  const tree = await db.prepare('SELECT id, owner_name, answers FROM trees WHERE id = ?').bind(m[1]).first();
+  if (!tree) return fail('Böyle bir ağaç yok.', 404);
+  const token = request.headers.get('X-Token') ?? '';
 
-  drop(ws) {
-    if (!this.sockets.delete(ws)) return;
-    this.revealIfAllPicked(); // kalanların hepsi cevapladıysa çıkan kişiyi beklemeyelim
-    this.broadcast();
-  }
+  if (request.method === 'GET' && !m[2]) return json(await treeView(db, tree, token));
+  if (request.method !== 'POST' || !m[2] || !/^[\w-]{16,64}$/.test(token)) return fail('Geçersiz istek.');
+  const body = await readBody(request);
+  if (!body) return fail('Geçersiz istek.');
+  if (m[2] === '/balls') return addBall(db, tree, token, body);
+  return answer(db, tree, token, body);
+}
 
-  revealIfAllPicked() {
-    if (this.game && G.allPicked(this.game, this.online())) G.reveal(this.game);
-  }
+async function createTree(db, body) {
+  const name = cleanName(body?.name);
+  const answers = body?.answers;
+  if (!name) return fail('Adını yaz.');
+  const valid = Array.isArray(answers) && answers.length === QUESTIONS.length &&
+    answers.every((a, i) => Number.isInteger(a) && a >= 0 && a < QUESTIONS[i].options.length);
+  if (!valid) return fail('Her soruya bir cevap seç.');
+  const id = newId();
+  await db.prepare('INSERT INTO trees (id, owner_name, answers, created_at) VALUES (?, ?, ?, ?)')
+    .bind(id, name, JSON.stringify(answers), Date.now()).run();
+  return json({ id }, 201);
+}
 
-  online() {
-    return [...new Set(this.sockets.values())];
-  }
+// Ağacı herkes görebilir; doğru cevaplar hiçbir zaman gönderilmez.
+async function treeView(db, tree, token) {
+  const { results } = await db.prepare('SELECT token, name, answered, correct FROM balls WHERE tree_id = ? ORDER BY id').bind(tree.id).all();
+  const balls = results.map((b, i) => ({
+    n: i, // sırası: sayfa rengi ve deseni buna göre seçer
+    name: b.name,
+    level: level(b.correct),
+    answered: b.answered,
+    done: b.answered >= QUESTIONS.length,
+    you: b.token === token,
+  }));
+  const mine = results.find((b) => b.token === token);
+  return { id: tree.id, ownerName: tree.owner_name, total: QUESTIONS.length, levels: LEVELS, balls, you: mine ? { answered: mine.answered, correct: mine.correct } : null };
+}
 
-  send(ws, msg) {
-    try { ws.send(JSON.stringify(msg)); } catch { this.sockets.delete(ws); }
-  }
-
-  broadcast() {
-    if (!this.game) return;
-    const online = this.online();
-    for (const [ws, id] of this.sockets) this.send(ws, { t: 'state', ...G.view(this.game, id, online) });
-  }
-
-  onMessage(ws, raw) {
-    let msg;
-    try { msg = JSON.parse(String(raw).slice(0, 64_000)); } catch { return; }
-    const id = typeof msg.id === 'string' ? msg.id.slice(0, 64) : null;
-    const known = this.sockets.get(ws);
-    const fail = (text) => this.send(ws, { t: 'error', text });
-
-    if (msg.t === 'host') {
-      const name = G.cleanName(msg.name);
-      const questions = G.parseQuestions(msg.questions);
-      if (!id || !name || !questions) return fail('Sorular eksik ya da hatalı.');
-      if (this.game && this.game.hostId !== id) return fail('Bu oda kodu kullanımda, sayfayı yenileyip yeniden dene.');
-      this.game ??= G.newGame(id, name, questions); // aynı ev sahibi yeniden bağlanırsa oyun sürer
-      this.sockets.set(ws, id);
-      return this.broadcast();
+async function addBall(db, tree, token, body) {
+  const name = cleanName(body.name);
+  if (!name) return fail('Adını yaz.');
+  if (nameKey(name) === nameKey(tree.owner_name)) return fail('Bu ağaç zaten senin adında, başka bir isim yaz.', 409);
+  const mine = await db.prepare('SELECT 1 AS x FROM balls WHERE tree_id = ? AND token = ?').bind(tree.id, token).first();
+  if (!mine) {
+    const count = await db.prepare('SELECT COUNT(*) AS n FROM balls WHERE tree_id = ?').bind(tree.id).first();
+    if (count.n >= MAX_BALLS) return fail('Bu ağaç doldu.', 409);
+    try {
+      await db.prepare('INSERT INTO balls (tree_id, token, name, name_key, created_at) VALUES (?, ?, ?, ?, ?)')
+        .bind(tree.id, token, name, nameKey(name), Date.now()).run();
+    } catch (e) {
+      if (String(e.message).includes('name_key')) return fail('Bu isimde bir top zaten var, başka bir isim yaz.', 409);
+      if (!String(e.message).includes('token')) throw e; // aynı tarayıcıdan iki istek: ilki kazandı
     }
-    if (msg.t === 'join') {
-      if (!this.game) return fail('Böyle bir oda yok. Kodu kontrol et.');
-      const name = G.cleanName(msg.name);
-      if (!id || !name) return fail('Bir isim yaz.');
-      if (id !== this.game.hostId) {
-        const err = G.join(this.game, id, name, this.online());
-        if (err) return fail(err);
-      }
-      this.sockets.set(ws, id);
-      return this.broadcast();
-    }
-    if (!known || !this.game) return;
-    const isHost = known === this.game.hostId;
-
-    if (msg.t === 'pick') {
-      G.pick(this.game, known, msg.choice);
-      this.revealIfAllPicked();
-    } else if (isHost && msg.t === 'start') {
-      const err = G.start(this.game);
-      if (err) return fail(err);
-    } else if (isHost && msg.t === 'reveal') G.reveal(this.game);
-    else if (isHost && msg.t === 'next') G.next(this.game);
-    else return;
-    this.broadcast();
   }
+  return json(await treeView(db, tree, token));
+}
+
+async function answer(db, tree, token, body) {
+  const { q, choice } = body;
+  if (!Number.isInteger(q) || q < 0 || q >= QUESTIONS.length) return fail('Geçersiz soru.');
+  if (!Number.isInteger(choice) || choice < 0 || choice >= QUESTIONS[q].options.length) return fail('Geçersiz cevap.');
+  const right = JSON.parse(tree.answers)[q];
+  const hit = choice === right ? 1 : 0;
+  // Yalnızca sıradaki soru kabul edilir; çift dokunuş ya da geri dönüp yeniden cevaplama sayılmaz.
+  const res = await db.prepare('UPDATE balls SET answered = answered + 1, correct = correct + ? WHERE tree_id = ? AND token = ? AND answered = ?')
+    .bind(hit, tree.id, token, q).run();
+  if (!res.meta.changes) return fail('Bu soru zaten cevaplandı.', 409);
+  const ball = await db.prepare('SELECT answered, correct FROM balls WHERE tree_id = ? AND token = ?').bind(tree.id, token).first();
+  return json({ hit: !!hit, answer: right, answered: ball.answered, correct: ball.correct, level: level(ball.correct) });
 }

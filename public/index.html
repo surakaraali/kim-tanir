@@ -2,14 +2,21 @@
 <html lang="tr">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b1730">
   <title>Kim Tanır?</title>
-  <meta name="description" content="Arkadaşların seni ne kadar tanıyor? Soruları cevapla, linki paylaş, kim en çok bilecek görün.">
+  <meta name="description" content="Yılbaşı ağacını kur, 20 soruyu kendin için cevapla. Arkadaşların seni bildikçe topları ağacın tepesine tırmansın.">
+  <meta property="og:title" content="Kim Tanır? Beni ne kadar tanıyorsun?">
+  <meta property="og:description" content="20 soru, 10 kat. Bildikçe topun yılbaşı ağacının tepesine tırmansın.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&display=swap">
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
-  <main id="app" aria-live="polite"></main>
-  <p id="toast" role="alert" hidden></p>
+  <canvas id="snow" aria-hidden="true"></canvas>
+  <main id="app"></main>
+  <p id="toast" role="status" hidden></p>
   <script type="module" src="/app.js"></script>
 </body>
 </html>

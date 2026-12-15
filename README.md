@@ -1,14 +1,14 @@
 # Kim Tanır?
 
-Arkadaşların seni ne kadar tanıyor? Kendinle ilgili soruları cevapla, oda linkini paylaş; arkadaşların aynı anda tarayıcıdan senin cevaplarını tahmin etsin.
+Yılbaşı ağacını kur, 20 soruyu kendin için cevapla, linki arkadaşlarına gönder. Arkadaşların istedikleri zaman telefondan açıp senin cevaplarını tahmin eder; her 2 doğru cevapta topları ağacın bir dal yukarısına tırmanır. 20'de 20 bilen tepedeki yıldızın yanına ulaşır.
 
-- Kayıt yok, kurulum yok: bir oda kodu ve bir isim yeter.
-- Hazır sorularla başla ya da kendi sorularını yaz.
-- Herkes cevaplayınca doğru cevap ve kimin neyi seçtiği görünür, sonda en çok bilen kazanır.
+- Kayıt yok: ağacı kuran ve oynayan sadece adını yazar.
+- Aynı anda oynamak gerekmez; ağaç kalıcıdır, kim nerede kaldıysa orada asılı durur.
+- Sorular iki şıklı ve herkes için aynı (`public/questions.js`).
 
 ## Nasıl çalışır
 
-Cloudflare Workers üzerinde: sayfalar `public/` klasöründen sunulur, her oda bir Durable Object'tir ve oyuncular ona WebSocket ile bağlanır. Oyun kuralları `src/game.js` içinde, ağdan bağımsız.
+Cloudflare Workers + D1. Sayfalar `public/` klasöründen sunulur (derleme adımı yok), API `src/index.js` içinde. Doğru cevaplar yalnızca sunucuda tutulur; her cevap sırayla ve bir kez kabul edilir.
 
 ```bash
 npm install
