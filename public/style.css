@@ -1,20 +1,20 @@
-/* Kim Tanır? Gece mavisi ve kar beyazı sade arayüz; renk ve parıltı ağaç sahnesinde ve sonuçta. */
+/* Kim Tanır? Akşam odası: koyu ceviz arayüz, renk ağaçta ve sonuçta. */
 :root {
-  --night: #0b1730;        /* sayfa */
-  --surface: #13213f;      /* liste satırı, girdi */
-  --hairline: rgba(238, 240, 245, .08);
-  --text: #eef0f5;
-  --text-2: #b3bdd2;
-  --muted: #8a95ad;
+  --night: #1b1613;        /* sayfa */
+  --surface: #27201b;      /* liste satırı, girdi */
+  --hairline: rgba(241, 235, 227, .08);
+  --text: #f1ebe3;
+  --text-2: #c9bfb3;
+  --muted: #998e83;
   --paper: #fffaf0;        /* soru kartı */
   --ink: #24202a;
   --ink-2: #6f6676;
-  --red: #d63a2b;          /* tek vurgu: ana düğme */
-  --gold: #f2c14e;         /* yalnızca kendi topun ve kat sonucu */
+  --red: #b3352a;          /* tek vurgu: ana düğme */
+  --gold: #e2b65a;         /* yalnızca kendi topun ve kat sonucu */
   --ok: #2f8a5b;
   --miss: #c63a2c;
-  --opt-a: #d63a2b;
-  --opt-b: #2f6cc4;
+  --opt-a: #b3352a;
+  --opt-b: #2d4f8a;
   --ease: cubic-bezier(.22, 1, .36, 1);
   font-family: "Baloo 2", ui-rounded, system-ui, sans-serif;
   color: var(--text);
@@ -63,26 +63,21 @@ label { display: block; font-weight: 500; color: var(--text-2); margin: 1.5rem 0
 /* Ağaç sahnesi: renk ve hareket burada yaşar */
 .scene { position: relative; border-radius: 1.5rem; overflow: hidden; margin: 1.5rem 0 0; }
 .scene svg { display: block; width: 100%; height: auto; max-height: 64dvh; touch-action: manipulation; }
-.scene .snow { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .scene.game { margin: .75rem 0; }
 .scene.game svg { height: 46dvh; max-height: none; }
-.scene .tier-num { fill: rgba(255,255,255,.35); font-size: 11px; font-weight: 600; font-family: inherit; }
-.sky-stars circle { animation: twinkle 3.2s ease-in-out infinite; animation-delay: var(--d); }
-.lights circle { animation: bulb 2.4s ease-in-out infinite; animation-delay: var(--d); }
-@keyframes twinkle { 50% { opacity: .25; } }
-@keyframes bulb { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+.scene .tier-num { fill: rgba(70, 52, 38, .5); font-size: 11px; font-weight: 600; font-family: inherit; }
 
 /* Topun dala tırmanışı oyunun asıl anı, bu yüzden yaylanması bilerek bırakıldı. */
 .ball { cursor: pointer; transition: transform 1s cubic-bezier(.34, 1.45, .64, 1); }
 .ball .sway { transform-origin: 0 0; animation: sway 3.4s ease-in-out infinite; animation-delay: var(--d); }
 .ball.ground .sway { animation: none; }
 .ball.ground .string { display: none; }
-.ball .string { stroke: #e9d79a; stroke-width: 1; }
+.ball .string { stroke: #c9b37a; stroke-width: .8; }
 .ball .ball-letter { fill: #fff; font-size: 10px; font-weight: 700; text-anchor: middle; font-family: inherit; paint-order: stroke; stroke: rgba(0,0,0,.35); stroke-width: 2px; }
-.ball .you-ring { fill: none; stroke: var(--gold); stroke-width: 1.5; stroke-dasharray: 4 3; }
+.ball .you-ring { fill: none; stroke: #fff6e4; stroke-width: 1.5; stroke-dasharray: 4 3; }
 .you-tag rect { fill: var(--gold); }
 .you-tag text { fill: var(--ink); font-size: 9.5px; font-weight: 700; text-anchor: middle; font-family: inherit; }
-@keyframes sway { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg); } }
+@keyframes sway { 0%, 100% { transform: rotate(-1.5deg); } 50% { transform: rotate(1.5deg); } }
 
 /* İmza: cam top, ağaçtakinin küçüğü */
 .orb {

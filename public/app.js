@@ -1,5 +1,5 @@
 import { QUESTIONS } from '/questions.js';
-import { createScene, startSnow, BALL_COLORS, H } from '/tree.js';
+import { createScene, BALL_COLORS, H } from '/tree.js';
 
 const orb = (n, small = false) => `<span class="orb${small ? ' small' : ''}" style="--c:${BALL_COLORS[n % BALL_COLORS.length]}" aria-hidden="true"></span>`;
 
@@ -58,11 +58,10 @@ function route() {
   homePage();
 }
 
-const sceneHtml = (cls = '') => `<div class="scene ${cls}"><svg role="img" aria-label="Yılbaşı ağacı"></svg><canvas class="snow" aria-hidden="true"></canvas></div>`;
+const sceneHtml = (cls = '') => `<div class="scene ${cls}"><svg role="img" aria-label="Yılbaşı ağacı"></svg></div>`;
 const levelText = (b) => (b.level ? `${b.level}. kat` : 'Yerde');
 
 function mountScene(getBalls) {
-  startSnow(app.querySelector('.scene .snow'));
   return createScene(app.querySelector('.scene svg'), {
     onTap: (n) => {
       const b = getBalls().find((x) => x.n === n);
