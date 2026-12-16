@@ -59,11 +59,11 @@ input::placeholder { color: var(--muted); }
 label { display: block; font-weight: 500; color: var(--text-2); margin: 1.5rem 0 .5rem; }
 
 /* Ağaç sahnesi: renk ve hareket burada yaşar */
-.scene { position: relative; border-radius: 1.5rem; overflow: hidden; margin: 1.5rem 0 0; }
+.scene { position: relative; border-radius: 1.5rem; overflow: hidden; margin: 1.5rem 0 0; background: #0d1730; }
 .scene svg { display: block; width: 100%; height: auto; max-height: 64dvh; touch-action: manipulation; }
 .scene.game { margin: .75rem 0; }
 .scene.game svg { height: 42dvh; max-height: none; }
-.scene .tier-num { fill: rgba(70, 52, 38, .5); font-size: 11px; font-weight: 600; font-family: inherit; }
+.scene .tier-num { fill: rgba(255, 255, 255, .55); font-size: 11px; font-weight: 600; font-family: inherit; }
 
 /* Topun dala tırmanışı oyunun asıl anı, bu yüzden yaylanması bilerek bırakıldı. */
 .ball { cursor: pointer; transition: transform 1s cubic-bezier(.34, 1.45, .64, 1); }
@@ -189,9 +189,36 @@ label { display: block; font-weight: 500; color: var(--text-2); margin: 1.5rem 0
 [data-mood=sad] .arm-l { transform: rotate(-22deg); }
 [data-mood=sad] .arm-r { transform: rotate(22deg); }
 
-/* Pencerede yağan kar */
-.scene .flakes circle { animation: fall var(--t) linear infinite; animation-delay: var(--d); opacity: .9; }
-@keyframes fall { from { transform: translate(0, 0); } to { transform: translate(6px, 124px); } }
+/* Karlı gece: hepsi sürekli ama yavaş ve küçük hareketler, sahnenin içinde kalır */
+.ball .float-glow { display: none; }
+.ball.float .float-glow { display: inline; opacity: .6; }
+.ball.float .string { display: none; }
+.ball.float .sway { animation: floaty 2.6s ease-in-out infinite; }
+@keyframes floaty { 50% { transform: translateY(-5px); } }
+.scene .stars circle, .scene .glints circle { animation: twinkle 3s ease-in-out infinite; animation-delay: var(--d); }
+@keyframes twinkle { 50% { opacity: .2; } }
+.scene .bulb { animation: bulb 2.4s steps(1) infinite; animation-delay: var(--d); }
+@keyframes bulb { 50% { opacity: .35; } }
+.scene .star-body { animation: spin 40s linear infinite; }
+.scene .star-glow { animation: glow 2.8s ease-in-out infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes glow { 50% { transform: scale(1.3); opacity: .7; } }
+.scene .shooting { opacity: 0; animation: shoot 12s ease-in 4s infinite; }
+@keyframes shoot { 0% { opacity: 0; transform: translate(0, 0); } 1% { opacity: 1; } 7% { opacity: 0; transform: translate(-180px, 86px); } 100% { opacity: 0; transform: translate(-180px, 86px); } }
+.scene .smoke circle { transform-box: fill-box; transform-origin: center; animation: smoke 4s ease-out infinite; animation-delay: var(--d); }
+@keyframes smoke { from { transform: translate(0, 0) scale(.6); opacity: .8; } to { transform: translate(6px, -26px) scale(1.8); opacity: 0; } }
+.scene .snowfall circle { animation: snow var(--t) linear infinite; animation-delay: var(--d); }
+@keyframes snow { to { transform: translate(var(--x), 640px); } }
+
+/* Çocuklar */
+.kid.walking .kid-body { animation: walk .32s ease-in-out infinite alternate; }
+.kid.climbing .kid-body { animation: walk .2s ease-in-out infinite alternate; }
+@keyframes walk { from { transform: translateY(0) rotate(-3deg); } to { transform: translateY(-2.5px) rotate(3deg); } }
+.kid.cheer .kid-body { animation: cheer .6s ease-out 3; }
+@keyframes cheer { 40% { transform: translateY(-9px); } }
+.kid .arm-wave { transform-origin: 7px -24px; }
+.kid.cheer .arm-wave { animation: wave .45s ease-in-out infinite alternate; }
+@keyframes wave { from { transform: rotate(-14deg); } to { transform: rotate(16deg); } }
 
 /* Davet: büyük cam top ve ad */
 .invite { margin-top: 1.5rem; }

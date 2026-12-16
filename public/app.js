@@ -94,15 +94,17 @@ function homePage() {
     ${sceneHtml()}
     <a class="button primary" href="/kur" data-go>Ağacımı kur</a>
     ${mine.length ? `<div class="owned"><p class="muted">Kurduğun ağaçlar</p>${mine.map((t) => `<a href="/a/${t.id}" data-go>${esc(t.name)} · ağacı gör →</a>`).join('')}</div>` : ''}`;
-  // Tanıtım: toplar yerden kalkıp sırayla dallarına tırmanır.
-  const levels = [10, 7, 3, 5, 0, 8, 2, 6, 4];
-  const demo = ['Ahmet', 'Selin', 'Can', 'Zeynep', 'Mert', 'Ece', 'Deniz', 'Ada', 'Kerem'].map((name, n) => ({ n, name, level: 0 }));
+  // Tanıtım: toplar sırayla dallarına tırmanır, süzülen topu da çocuklar 8. kata asar.
+  const levels = [10, 7, 3, 5, 0, 6, 2, 9, 4];
+  const demo = ['Ahmet', 'Selin', 'Can', 'Zeynep', 'Mert', 'Ece', 'Ada', 'Kerem', 'Lale'].map((name, n) => ({ n, name, level: 0 }));
+  demo.push({ n: 9, name: 'Deniz', level: 0, float: true });
   const scene = mountScene(() => demo);
   scene.update(demo);
   setTimeout(() => {
-    demo.forEach((b, n) => { b.level = levels[n]; scene.position(n).g.style.transitionDelay = `${n * 140}ms`; });
+    demo.forEach((b, n) => { b.level = n === 9 ? 8 : levels[n]; scene.position(n).g.style.transitionDelay = `${n * 140}ms`; });
     scene.update(demo);
   }, 700);
+  setTimeout(() => scene.ceremony(demo.map((b) => ({ ...b, float: false })), 9), 3200);
 }
 
 /* ---------- Ağaç kurma: ad + 20 soru ---------- */
@@ -271,12 +273,13 @@ async function treePage(id) {
 
   let balls = tree.balls;
   const scene = mountScene(() => balls);
-  scene.update(balls);
   if (justFinished && you) {
-    // Oyundan gelince kamera topundan başlayıp tüm ağacı gösterecek şekilde geri çekilir.
+    // Oyundan gelince top hâlâ süzülüyor: kamera geri çekilir, çocuklar gelip topu ulaştığı kata asar.
+    scene.update(balls.map((b) => (b.you ? { ...b, float: true } : b)));
     scene.focus(scene.position(you.n).y - 200, GAME_VIEW, true);
-    setTimeout(() => { scene.focus(0, H); scene.sparkle(you.n); sfx.finish(); }, 500);
-  }
+    setTimeout(() => scene.focus(0, H), 400);
+    setTimeout(() => scene.ceremony(balls, you.n, { onHang: () => sfx.hang(), onDone: () => sfx.finish() }), 1300);
+  } else scene.update(balls);
   const nameInput = app.querySelector('#join #name');
   nameInput?.addEventListener('input', () => (app.querySelector('.bauble b').textContent = initial(nameInput.value)));
 

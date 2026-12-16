@@ -1,8 +1,8 @@
 // Kartopu: oyunun kardan adamı. Yüz ifadesi data-mood ile değişir (idle, happy, sad, wow), çizim tek parça kalır.
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-// viewBox 0 0 120 162 içinde çizilir; ağaç sahnesi aynı çizimi pencereden görünen küçük kardan adam olarak da kullanır.
-export const SNOWMAN = `
+// viewBox 0 0 120 162 içinde çizilir.
+const SNOWMAN = `
   <defs>
     <radialGradient id="sm-snow" cx=".38" cy=".32" r=".75"><stop offset="0" stop-color="#ffffff"/><stop offset=".65" stop-color="#eef2f6"/><stop offset="1" stop-color="#cfd9e3"/></radialGradient>
     <linearGradient id="sm-hat" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3b8a62"/><stop offset="1" stop-color="#245a40"/></linearGradient>

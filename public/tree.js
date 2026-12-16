@@ -1,19 +1,23 @@
-// Yılbaşı ağacı sahnesi (SVG). Toplar sırasına göre renk ve desen alır, katına göre dala asılır.
-import { SNOWMAN } from '/snowman.js';
-
+// Yılbaşı ağacı sahnesi (SVG): karlı bir gecede, köyün kenarında bir çam.
+// Toplar sırasına göre renk ve desen alır, katına göre dala asılır. Oynayanın topu ağacın yanında süzülür,
+// oyun bitince çocuklar merdivenle gelip onu ulaştığı kata asar.
 const NS = 'http://www.w3.org/2000/svg';
 export const W = 400;
 export const H = 600;
 const BASE = 512; // 1. katın alt kenarı
 const STEP = 41; // katlar arası
 const GROUND = 562;
+const FEET = 580; // çocukların bastığı kar
 const R = 11; // top yarıçapı
 // Gerçek cam süs renkleri: kırmızı, altın, lacivert, gümüş, zümrüt, bakır, şampanya, mürdüm, petrol, bordo.
 export const BALL_COLORS = ['#b3262a', '#c9a13b', '#2d4f8a', '#b9bfc7', '#2f7a55', '#b5652f', '#d9c7a0', '#6b3a6c', '#2c6d78', '#7d1f2c'];
+const BULBS = ['#ff6b5e', '#ffd166', '#7cc7ff', '#9be29f', '#ffa3d1'];
 
 const tierY = (k) => BASE - (k - 1) * STEP;
 const tierHalf = (k) => 178 - (k - 1) * 16.6;
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const move = (node, frames, duration, easing = 'ease-in-out') => node.animate(frames, { duration, easing, fill: 'forwards' }).finished;
+const at = (x, y) => ({ transform: `translate(${x}px, ${y}px)` });
 
 function el(name, attrs = {}, parent) {
   const node = document.createElementNS(NS, name);
@@ -22,26 +26,23 @@ function el(name, attrs = {}, parent) {
   return node;
 }
 
-// Sabit sözde rastgele sayı: ışıklar her açılışta aynı yerde dursun.
+// Sabit sözde rastgele sayı: yıldızlar ve ışıklar her açılışta aynı yerde dursun.
 const rand = (i) => { const x = Math.sin(i * 12.9898) * 43758.5453; return x - Math.floor(x); };
 
-const FLOOR = GROUND - 32; // duvarın bittiği, parkenin başladığı çizgi
-
-// Bir kat: gerçek bir köknar dalı gibi uçları aşağı sarkan, kenarı tırtıklı bir yeşil katman.
+// Bir kat: uçları aşağı sarkan, kenarı tırtıklı bir köknar dalı.
 function tierPath(k) {
   const y = tierY(k);
   const half = tierHalf(k);
   const apex = y - STEP * 1.75;
   const side = (dir) => Array.from({ length: 5 }, (_, i) => {
     const t = (i + 1) / 6;
-    const out = i % 2 ? -2 : 3 + rand(k * 17 + i + dir) * 3; // iğne öbekleri dışa taşar
+    const out = i % 2 ? -2 : 3 + rand(k * 17 + i + dir) * 3;
     return [200 + dir * (Math.max(5, half * 0.12) + (half - half * 0.12) * t + out), apex + (y - apex) * t];
   });
   const f = (n) => n.toFixed(1);
   const right = side(1);
   const left = side(-1).reverse();
   let d = `M200 ${f(apex - 2)} L${right.map(([x, yy]) => `${f(x)} ${f(yy)}`).join(' L')} L${f(200 + half)} ${f(y + 3)}`;
-  // Alt kenar: sağdan sola, her dal ucu aşağı doğru yumuşakça sarkar.
   const tips = Math.max(3, Math.round(half / 16));
   for (let i = 1; i <= tips; i++) {
     const x = 200 + half - (i * 2 * half) / tips;
@@ -51,109 +52,145 @@ function tierPath(k) {
   return `${d} L${left.map(([x, yy]) => `${f(x)} ${f(yy)}`).join(' L')} Z`;
 }
 
+function drawSky(svg) {
+  el('rect', { x: -200, y: -300, width: W + 400, height: H + 500, fill: 'url(#sky)' }, svg);
+  // Ay ve hafif ışığı.
+  el('circle', { cx: 318, cy: 78, r: 46, fill: 'url(#moonGlow)' }, svg);
+  el('circle', { cx: 318, cy: 78, r: 20, fill: '#fbf3dc' }, svg);
+  for (const [x, y, r] of [[311, 72, 3.4], [324, 86, 2.4], [326, 70, 1.6]]) el('circle', { cx: x, cy: y, r, fill: '#e9dfc2' }, svg);
+  const stars = el('g', { class: 'stars' }, svg);
+  for (let i = 0; i < 38; i++) {
+    const x = rand(i + 200) * W;
+    const y = rand(i + 300) * 300;
+    if (Math.hypot(x - 318, y - 78) < 40) continue;
+    el('circle', { cx: x.toFixed(1), cy: y.toFixed(1), r: (0.5 + rand(i + 400) * 1.1).toFixed(2), fill: '#fff', style: `--d:${(-rand(i) * 4).toFixed(2)}s` }, stars);
+  }
+  el('path', { class: 'shooting', d: 'M250 34 l-46 22', stroke: 'url(#trail)', 'stroke-width': 1.6, 'stroke-linecap': 'round' }, svg);
+}
+
+// Uzakta karlı tepeler, çam siluetleri ve pencereleri yanan küçük evler.
+function drawVillage(svg) {
+  el('path', { d: 'M-200 420 Q-40 360 80 392 T300 380 T600 396 V700 H-200 Z', fill: '#7f93b4' }, svg);
+  const pines = el('g', { fill: '#3f5574' }, svg);
+  for (let i = 0; i < 14; i++) {
+    const x = -10 + i * 31 + rand(i + 90) * 12;
+    const h = 18 + rand(i + 70) * 16;
+    const base = 404 - Math.sin(i) * 6;
+    el('path', { d: `M${x} ${base} l${h * 0.32} ${-h} l${h * 0.32} ${h} Z` }, pines);
+  }
+  el('path', { d: 'M-200 448 Q-20 410 120 436 T380 428 T600 440 V700 H-200 Z', fill: '#b9c8dd' }, svg);
+  for (const [x, y, roof, wall] of [[14, 420, '#8e3b33', '#d9c2a3'], [352, 414, '#3f5f7f', '#e3cfae'], [58, 432, '#6c4a3a', '#cdb48f']]) {
+    const g = el('g', { class: 'house' }, svg);
+    el('rect', { x, y, width: 30, height: 22, fill: wall }, g);
+    el('path', { d: `M${x - 4} ${y + 1} L${x + 15} ${y - 14} L${x + 34} ${y + 1} Z`, fill: roof }, g);
+    el('path', { d: `M${x - 4} ${y + 1} L${x + 15} ${y - 14} L${x + 34} ${y + 1} L${x + 30} ${y + 1} L${x + 15} ${y - 10} L${x} ${y + 1} Z`, fill: '#f4f8fc' }, g);
+    el('rect', { x: x + 22, y: y - 12, width: 5, height: 9, fill: roof }, g);
+    el('rect', { x: x + 21, y: y - 13, width: 7, height: 2.5, rx: 1, fill: '#f4f8fc' }, g);
+    el('rect', { x: x + 5, y: y + 8, width: 7, height: 7, fill: '#ffd480', class: 'lit' }, g);
+    el('rect', { x: x + 18, y: y + 8, width: 7, height: 7, fill: '#ffc861', class: 'lit' }, g);
+    const smoke = el('g', { class: 'smoke' }, g);
+    for (let i = 0; i < 3; i++) el('circle', { cx: x + 24.5, cy: y - 15, r: 3 + i, fill: '#dfe6f0', style: `--d:${(-i * 1.3).toFixed(1)}s` }, smoke);
+  }
+}
+
+function drawGround(svg) {
+  el('path', { d: `M-200 532 Q40 512 200 530 T600 526 V800 H-200 Z`, fill: 'url(#snowGround)' }, svg);
+  el('ellipse', { cx: 200, cy: GROUND - 4, rx: 120, ry: 12, fill: '#a9bad3', opacity: '.45' }, svg); // ağacın kardaki gölgesi
+  // Kardaki parıltılar.
+  const glints = el('g', { class: 'glints' }, svg);
+  for (let i = 0; i < 16; i++) el('circle', { cx: (rand(i + 500) * W).toFixed(1), cy: (540 + rand(i + 600) * 52).toFixed(1), r: 0.9, fill: '#fff', style: `--d:${(-rand(i + 7) * 3).toFixed(2)}s` }, glints);
+}
+
 function drawTree(svg) {
   const defs = el('defs', {}, svg);
   defs.innerHTML = `
-    <radialGradient id="wall" cx=".5" cy=".6" r=".7"><stop offset="0" stop-color="#eee5d7"/><stop offset="1" stop-color="#cbbca7"/></radialGradient>
-    <linearGradient id="floor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7d5639"/><stop offset="1" stop-color="#5a3b27"/></linearGradient>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d1730"/><stop offset=".55" stop-color="#233a63"/><stop offset="1" stop-color="#5d76a3"/></linearGradient>
+    <radialGradient id="moonGlow"><stop offset=".4" stop-color="#fff6da" stop-opacity=".35"/><stop offset="1" stop-color="#fff6da" stop-opacity="0"/></radialGradient>
+    <linearGradient id="trail" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff"/></linearGradient>
+    <linearGradient id="snowGround" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6f9fc"/><stop offset="1" stop-color="#d3deeb"/></linearGradient>
     <linearGradient id="needles" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#3f6b49"/><stop offset=".45" stop-color="#2c5137"/><stop offset="1" stop-color="#1b3625"/></linearGradient>
     <linearGradient id="trunk" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#6e4a30"/><stop offset="1" stop-color="#4a301e"/></linearGradient>
+    <radialGradient id="bulbGlow"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+    <radialGradient id="starGlow"><stop offset="0" stop-color="#ffe9a8" stop-opacity=".8"/><stop offset="1" stop-color="#ffe9a8" stop-opacity="0"/></radialGradient>
     <clipPath id="ballClip" clipPathUnits="userSpaceOnUse"><circle cx="0" cy="${8 + R}" r="${R}"/></clipPath>
     ${BALL_COLORS.map((c, i) => `<radialGradient id="ball${i}" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".75"/><stop offset=".18" stop-color="${c}"/><stop offset="1" stop-color="${c}"/></radialGradient>`).join('')}
-    <linearGradient id="nightSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1e2c46"/><stop offset="1" stop-color="#3f5578"/></linearGradient>
-    <clipPath id="glass" clipPathUnits="userSpaceOnUse"><rect x="36" y="72" width="76" height="104" rx="2"/></clipPath>
     <radialGradient id="shade" cx=".4" cy=".35" r=".7"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".4"/></radialGradient>`;
 
-  // Oda: lambanın aydınlattığı duvar, süpürgelik ve parke.
-  el('rect', { x: -200, y: -200, width: W + 400, height: FLOOR + 200, fill: 'url(#wall)' }, svg);
-  el('rect', { x: -200, y: FLOOR, width: W + 400, height: H - FLOOR + 200, fill: 'url(#floor)' }, svg);
-  el('rect', { x: -200, y: FLOOR - 9, width: W + 400, height: 9, fill: '#f4eee4' }, svg);
-  el('line', { x1: -200, y1: FLOOR, x2: W + 200, y2: FLOOR, stroke: '#00000033' }, svg);
-  const planks = el('g', { stroke: '#0000002a', 'stroke-width': 1 }, svg);
-  [10, 23, 39, 58].forEach((dy, r) => {
-    el('line', { x1: -200, y1: FLOOR + dy, x2: W + 200, y2: FLOOR + dy }, planks);
-    for (let x = -180 + r * 47; x < W + 200; x += 150) el('line', { x1: x, y1: FLOOR + (r ? [10, 23, 39][r - 1] : 0), x2: x, y2: FLOOR + dy }, planks);
-  });
-  // Yuvarlak halı ve ağacın üstündeki gölgesi.
-  el('ellipse', { cx: 200, cy: GROUND - 2, rx: 178, ry: 18, fill: '#8f3a2e' }, svg);
-  el('ellipse', { cx: 200, cy: GROUND - 2, rx: 164, ry: 13, fill: 'none', stroke: '#e3c48c', 'stroke-width': 1.6, 'stroke-dasharray': '5 4' }, svg);
-  el('ellipse', { cx: 200, cy: GROUND - 6, rx: 150, ry: 11, fill: '#00000038' }, svg);
-  drawWindow(svg);
+  drawSky(svg);
+  drawVillage(svg);
+  drawGround(svg);
 
-  // Gövde ve hasır sepet.
-  el('rect', { x: 191, y: BASE - 8, width: 18, height: FLOOR - BASE + 14, fill: 'url(#trunk)' }, svg);
-  const basket = el('g', {}, svg);
-  el('path', { d: `M168 ${FLOOR + 2} H232 L226 ${GROUND - 4} H174 Z`, fill: '#9a774f' }, basket);
-  for (const dy of [7, 14, 21]) el('line', { x1: 168 + dy * 0.2, y1: FLOOR + 2 + dy, x2: 232 - dy * 0.2, y2: FLOOR + 2 + dy, stroke: '#6f5235', 'stroke-width': 1.2 }, basket);
-  el('rect', { x: 165, y: FLOOR - 2, width: 70, height: 6, rx: 2, fill: '#b08c61' }, basket);
-  drawGift(svg, 112, GROUND - 30, 38, 26, '#c59d6e', '#9c2b2a');
-  drawGift(svg, 240, GROUND - 22, 28, 18, '#2e5a3f', '#eadfca');
-  drawGift(svg, 266, GROUND - 34, 22, 30, '#ebe3d4', '#b03a2e');
+  // Gövde karın içinden çıkar, dibinde küçük bir kar yığını.
+  el('rect', { x: 191, y: BASE - 8, width: 18, height: GROUND - BASE, fill: 'url(#trunk)' }, svg);
+  el('ellipse', { cx: 200, cy: GROUND - 6, rx: 34, ry: 8, fill: '#f6f9fc' }, svg);
 
-  // Katlar alttan üste: her kat altındakine gölge düşürür, üstteki kat alttakinin tepesini örter.
+  // Katlar alttan üste; her katın üstünde kar öbekleri.
   for (let k = 1; k <= 10; k++) {
     const y = tierY(k);
     const half = tierHalf(k);
     const tier = el('g', { class: 'tier', 'data-k': k }, svg);
-    el('path', { d: tierPath(k), fill: '#0d1f14', opacity: '.28', transform: 'translate(1 4)' }, tier);
+    el('path', { d: tierPath(k), fill: '#0d1f14', opacity: '.3', transform: 'translate(1 4)' }, tier);
     el('path', { d: tierPath(k), fill: 'url(#needles)', stroke: '#24452f', 'stroke-width': 1, 'stroke-linejoin': 'round' }, tier);
-    // İğneler: alt yarıda dışa ve aşağı bakan kısa çizgiler.
     const needles = el('g', { 'stroke-width': 0.9, 'stroke-linecap': 'round' }, tier);
-    const count = Math.round(half / 3);
-    for (let i = 0; i < count; i++) {
-      const t = rand(k * 101 + i);
-      const x = 200 + (t * 2 - 1) * half * (0.35 + rand(k * 53 + i) * 0.55);
+    for (let i = 0; i < Math.round(half / 3); i++) {
+      const x = 200 + (rand(k * 101 + i) * 2 - 1) * half * (0.35 + rand(k * 53 + i) * 0.55);
       const yy = y - 4 - rand(k * 29 + i) * STEP * 0.8 * (1 - Math.abs(x - 200) / half);
       const dir = x < 200 ? -1 : 1;
       el('line', { x1: x.toFixed(1), y1: yy.toFixed(1), x2: (x + dir * 3).toFixed(1), y2: (yy + 4).toFixed(1), stroke: i % 3 ? '#4b7a55' : '#162d1e', opacity: '.7' }, needles);
     }
+    const snow = el('g', {}, tier);
+    const tips = Math.max(3, Math.round(half / 16));
+    for (let i = 0; i < tips; i++) {
+      const x = 200 + half - ((i + 0.5) * 2 * half) / tips;
+      const w = (half / tips) * (0.7 + rand(k * 11 + i) * 0.25);
+      const yy = y - 4 - (1 - Math.abs(x - 200) / half) * 3;
+      // Dal ucunda yumuşak, kubbe gibi bir kar öbeği ve altında gölgesi.
+      const r = 3.2 + rand(k * 23 + i) * 1.6;
+      const lump = `M${(x - w * 0.62).toFixed(1)} ${(yy + 1.5).toFixed(1)} Q${(x - w * 0.5).toFixed(1)} ${(yy - r).toFixed(1)} ${x.toFixed(1)} ${(yy - r - 0.6).toFixed(1)} Q${(x + w * 0.5).toFixed(1)} ${(yy - r).toFixed(1)} ${(x + w * 0.62).toFixed(1)} ${(yy + 1.5).toFixed(1)} Q${x.toFixed(1)} ${(yy + 3.2).toFixed(1)} ${(x - w * 0.62).toFixed(1)} ${(yy + 1.5).toFixed(1)}Z`;
+      el('path', { d: lump, fill: '#a9bcd2', transform: 'translate(0 1.4)' }, snow);
+      el('path', { d: lump, fill: '#f6f9fc' }, snow);
+    }
+    for (let i = 0; i < Math.round(half / 40); i++) {
+      const x = 200 + (rand(k * 61 + i) * 2 - 1) * half * 0.5;
+      const yy = y - 18 - rand(k * 37 + i) * 8;
+      const w = 3 + rand(i + k) * 3;
+      el('path', { d: `M${(x - w).toFixed(1)} ${yy.toFixed(1)} Q${x.toFixed(1)} ${(yy - 3.4).toFixed(1)} ${(x + w).toFixed(1)} ${yy.toFixed(1)} Z`, fill: '#eef3f9' }, snow);
+    }
     el('text', { x: 200 + half + 10, y: y + 4, class: 'tier-num' }, tier).textContent = k;
   }
 
-  // Işık zinciri: her katta sarkan bir tel ve üstünde küçük, sabit ampuller.
+  // Renkli ışık zinciri: sırayla yanıp söner.
   const lights = el('g', { class: 'lights' }, svg);
+  let bulb = 0;
   for (let k = 1; k <= 10; k++) {
-    const half = tierHalf(k) * 0.58; // telin uçları katın o yükseklikteki genişliğinde kalsın
+    const half = tierHalf(k) * 0.58;
     const y0 = tierY(k) - 26;
-    const sag = 7;
-    el('path', { d: `M${200 - half} ${y0} Q200 ${y0 + sag * 2} ${200 + half} ${y0}`, fill: 'none', stroke: '#1c2a1f', 'stroke-width': 0.7 }, lights);
-    const count = Math.max(2, Math.round(half / 22));
+    el('path', { d: `M${200 - half} ${y0} Q200 ${y0 + 14} ${200 + half} ${y0}`, fill: 'none', stroke: '#1c2a1f', 'stroke-width': 0.7 }, lights);
+    const count = Math.max(2, Math.round(half / 18));
     for (let j = 0; j < count; j++) {
       const t = (j + 0.5) / count;
       const x = 200 - half + 2 * half * t;
-      const y = y0 + 2 * t * (1 - t) * sag * 2;
-      el('circle', { cx: x.toFixed(1), cy: (y + 1.5).toFixed(1), r: 1.9, fill: '#ffdc93' }, lights);
-      el('circle', { cx: (x - 0.5).toFixed(1), cy: (y + 1).toFixed(1), r: 0.7, fill: '#fffaf0' }, lights);
+      const y = y0 + 2 * t * (1 - t) * 14 + 1.5;
+      const g = el('g', { class: 'bulb', style: `--d:${(-(bulb % 6) * 0.4).toFixed(1)}s` }, lights);
+      el('circle', { cx: x.toFixed(1), cy: y.toFixed(1), r: 6, fill: 'url(#bulbGlow)', opacity: '.35' }, g);
+      el('circle', { cx: x.toFixed(1), cy: y.toFixed(1), r: 2.2, fill: BULBS[bulb % BULBS.length] }, g);
+      bulb++;
     }
   }
 
-  // Yıldız: tepede, mat altın.
+  // Yıldız: ışıltılı, yavaşça döner.
   const star = el('g', { class: 'star', transform: `translate(200 ${tierY(10) - STEP * 1.75 - 6})` }, svg);
+  el('circle', { r: 30, fill: 'url(#starGlow)', class: 'star-glow' }, star);
   const pts = Array.from({ length: 10 }, (_, j) => {
     const a = (Math.PI / 5) * j - Math.PI / 2;
     const r = j % 2 ? 6.5 : 14;
     return `${(Math.cos(a) * r).toFixed(1)},${(Math.sin(a) * r).toFixed(1)}`;
   }).join(' ');
-  el('polygon', { points: pts, fill: '#d6a944', stroke: '#9a7426', 'stroke-width': 1, 'stroke-linejoin': 'round' }, star);
-}
+  el('polygon', { points: pts, fill: '#f2c14e', stroke: '#b98a27', 'stroke-width': 1, 'stroke-linejoin': 'round', class: 'star-body' }, star);
 
-// Duvardaki pencere: dışarıda kar yağar, Kartopu içeri bakar (içeride erirdi).
-function drawWindow(svg) {
-  const win = el('g', { class: 'window' }, svg);
-  el('rect', { x: 28, y: 64, width: 92, height: 120, rx: 4, fill: '#e9dfcf', stroke: '#b9a88f', 'stroke-width': 1 }, win);
-  const glass = el('g', { 'clip-path': 'url(#glass)' }, win);
-  el('rect', { x: 36, y: 72, width: 76, height: 104, fill: 'url(#nightSky)' }, glass);
-  for (let i = 0; i < 6; i++) el('circle', { cx: 42 + rand(i + 40) * 64, cy: 78 + rand(i + 60) * 34, r: 0.8, fill: '#fff', opacity: 0.7 }, glass);
-  el('path', { d: 'M36 160 Q60 146 84 154 T112 150 V176 H36 Z', fill: '#e8eef5' }, glass);
-  el('svg', { x: 70, y: 118, width: 40, height: 54, viewBox: '0 0 120 162', class: 'sm', 'data-mood': 'happy', 'aria-hidden': 'true' }, glass).innerHTML = SNOWMAN;
-  const flakes = el('g', { class: 'flakes' }, glass);
-  for (let i = 0; i < 16; i++) {
-    el('circle', { cx: 38 + rand(i + 3) * 72, cy: 60, r: 0.9 + rand(i + 9) * 1.1, fill: '#fff', style: `--d:${(-rand(i + 21) * 7).toFixed(2)}s;--t:${(5 + rand(i + 31) * 3).toFixed(2)}s` }, flakes);
-  }
-  // Kasa ve kayıtlar camın üstünde.
-  el('path', { d: 'M74 72 V176 M36 124 H112', stroke: '#e9dfcf', 'stroke-width': 4 }, win);
-  el('rect', { x: 36, y: 72, width: 76, height: 104, fill: 'none', stroke: '#cdbfa8', 'stroke-width': 1.5 }, win);
-  el('rect', { x: 22, y: 182, width: 104, height: 7, rx: 2, fill: '#f1e9dc', stroke: '#c8b89f', 'stroke-width': 1 }, win);
+  drawGift(svg, 112, GROUND - 22, 38, 26, '#c59d6e', '#9c2b2a');
+  drawGift(svg, 240, GROUND - 16, 28, 18, '#2e5a3f', '#eadfca');
+  drawGift(svg, 266, GROUND - 28, 22, 30, '#ebe3d4', '#b03a2e');
 }
 
 function drawGift(svg, x, y, w, h, box, ribbon) {
@@ -162,9 +199,10 @@ function drawGift(svg, x, y, w, h, box, ribbon) {
   el('rect', { x, y, width: w, height: h, rx: 1.5, fill: '#000', opacity: '.12', transform: `translate(${w * 0.6} 0) scale(.4 1)`, 'transform-origin': `${x} ${y}` }, g);
   el('rect', { x: x + w / 2 - 2, y, width: 4, height: h, fill: ribbon }, g);
   el('rect', { x: x - 2, y: y - 4, width: w + 4, height: 6, rx: 1, fill: box }, g);
-  el('rect', { x: x - 2, y: y - 4, width: w + 4, height: 6, rx: 1, fill: '#fff', opacity: '.12' }, g);
+  el('rect', { x: x - 2, y: y - 5, width: w + 4, height: 3, rx: 1.5, fill: '#f6f9fc' }, g);
   el('rect', { x: x + w / 2 - 2, y: y - 4, width: 4, height: 6, fill: ribbon }, g);
   el('path', { d: `M${x + w / 2} ${y - 4} q-7 -8 -9 -2 q3 4 9 2 q7 -8 9 -2 q-3 4 -9 2`, fill: 'none', stroke: ribbon, 'stroke-width': 1.6 }, g);
+  el('ellipse', { cx: x + w / 2, cy: y + h, rx: w * 0.7, ry: 3, fill: '#f6f9fc' }, g);
 }
 
 function drawBall(n, name, you) {
@@ -173,6 +211,7 @@ function drawBall(n, name, you) {
   const g = el('g', { class: `ball${you ? ' you' : ''}`, tabindex: 0, role: 'img' });
   const hop = el('g', { class: 'hop' }, g);
   const sway = el('g', { class: 'sway', style: `--d:${(rand(n + 5) * -3).toFixed(2)}s` }, hop);
+  el('circle', { cy: 8 + R, r: R + 9, fill: 'url(#bulbGlow)', class: 'float-glow' }, sway);
   el('line', { x1: 0, y1: 0, x2: 0, y2: 8, class: 'string' }, sway);
   if (you) el('circle', { cy: 8 + R, r: R + 6, class: 'you-ring' }, sway);
   el('rect', { x: -3.2, y: 5.5, width: 6.4, height: 4, rx: 1, fill: '#d8c58a' }, sway);
@@ -193,11 +232,52 @@ function drawBall(n, name, you) {
   return g;
 }
 
+// Bir çocuk: ayakları (0,0) noktasında. Sol eli havada, top bu elde (-10,-40) taşınır.
+function drawKid(coat, hat, skin, hair, braids) {
+  const g = el('g', { class: 'kid' });
+  const body = el('g', { class: 'kid-body' }, g);
+  el('ellipse', { cx: 0, cy: 0, rx: 10, ry: 2.5, fill: '#9fb2cc', opacity: '.5' }, body);
+  for (const x of [-6, 1]) el('rect', { x, y: -12, width: 5, height: 12, rx: 2, fill: '#3b3550' }, body);
+  for (const x of [-3.5, 3.5]) el('ellipse', { cx: x, cy: -1, rx: 4, ry: 2.2, fill: '#5a3a28' }, body);
+  el('path', { d: 'M-9 -12 Q-11 -27 0 -28 Q11 -27 9 -12 Z', fill: coat }, body);
+  el('path', { d: 'M0 -26 V-13', stroke: '#00000022', 'stroke-width': 1 }, body);
+  el('path', { d: 'M7 -24 Q13 -30 12 -37', fill: 'none', stroke: coat, 'stroke-width': 4, 'stroke-linecap': 'round', class: 'arm-wave' }, body);
+  el('circle', { cx: 12, cy: -38, r: 2.2, fill: skin, class: 'arm-wave' }, body);
+  el('path', { d: 'M-7 -24 Q-12 -31 -10 -38', fill: 'none', stroke: coat, 'stroke-width': 4, 'stroke-linecap': 'round' }, body);
+  el('circle', { cx: -10, cy: -39, r: 2.2, fill: skin }, body);
+  el('rect', { x: -7, y: -29, width: 14, height: 3.5, rx: 1.5, fill: hat }, body);
+  if (braids) for (const x of [-7.5, 7.5]) el('ellipse', { cx: x, cy: -30, rx: 2.2, ry: 4.5, fill: hair }, body);
+  el('circle', { cx: 0, cy: -35, r: 7, fill: skin }, body);
+  for (const x of [-2.5, 2.5]) el('circle', { cx: x, cy: -35.5, r: 0.9, fill: '#2b2320' }, body);
+  for (const x of [-4.2, 4.2]) el('circle', { cx: x, cy: -33, r: 1.4, fill: '#f2a0a0', opacity: '.6' }, body);
+  el('path', { d: 'M-2.2 -32.5 Q0 -30.6 2.2 -32.5', fill: 'none', stroke: '#2b2320', 'stroke-width': 0.9, 'stroke-linecap': 'round' }, body);
+  el('path', { d: 'M-7.5 -36 Q-7 -44.5 0 -44.5 Q7 -44.5 7.5 -36 Z', fill: hat }, body);
+  el('rect', { x: -8, y: -38, width: 16, height: 3, rx: 1.5, fill: '#f4efe6' }, body);
+  el('circle', { cx: 0, cy: -45.5, r: 2.4, fill: '#f4efe6' }, body);
+  return g;
+}
+
+function drawLadder(x, top) {
+  const g = el('g', { class: 'ladder' });
+  for (const dx of [-7, 7]) el('line', { x1: x + dx, y1: top, x2: x + dx, y2: FEET, stroke: '#8a5a34', 'stroke-width': 2.4, 'stroke-linecap': 'round' }, g);
+  for (let y = FEET - 6; y > top + 2; y -= 9) el('line', { x1: x - 7, y1: y, x2: x + 7, y2: y, stroke: '#b07a43', 'stroke-width': 1.8 }, g);
+  g.style.transformOrigin = `${x}px ${FEET}px`;
+  return g;
+}
+
 // Her topun yeri: katındaki sıraya göre ortadan dışa, yer kalmazsa bir sıra yukarı.
+// Oynayanın bitmemiş topu (ya da float işaretli top) ağacın solunda, ulaştığı katın hizasında süzülür.
 function layout(balls) {
   const byLevel = new Map();
-  for (const b of balls) (byLevel.get(b.level) ?? byLevel.set(b.level, []).get(b.level)).push(b);
   const pos = new Map();
+  for (const b of balls) {
+    if (b.float ?? (b.you && !b.done)) {
+      const k = Math.max(1, b.level);
+      pos.set(b.n, { x: Math.max(20, 200 - tierHalf(k) - 18), y: b.level ? tierY(k) - 30 : BASE - 6, float: true });
+      continue;
+    }
+    (byLevel.get(b.level) ?? byLevel.set(b.level, []).get(b.level)).push(b);
+  }
   for (const [lvl, list] of byLevel) {
     list.forEach((b, i) => {
       if (lvl === 0) {
@@ -205,17 +285,16 @@ function layout(balls) {
         const side = i % 2 ? 1 : -1;
         const slot = Math.floor(i / 2);
         const x = 200 + side * (98 + (slot % 5) * 22) + (Math.floor(slot / 5) % 2) * 11 * side;
-        return pos.set(b.n, { x, y: GROUND - 2 * R - 14 - Math.floor(slot / 5) * 7, ground: true });
+        return pos.set(b.n, { x, y: GROUND - 2 * R - 12 - Math.floor(slot / 5) * 7, ground: true });
       }
       const half = tierHalf(lvl) - 10;
       const perRow = Math.max(1, Math.floor((2 * half) / 25) + 1);
       const row = Math.floor(i / perRow) % 3;
       const k = i % perRow;
-      // Her katın başlangıç noktası farklı olsun ki toplar tek sütuna dizilmesin; taşan sona sarar.
       const shift = (rand(lvl * 7) < 0.5 ? -1 : 1) * (0.3 + rand(lvl * 13) * 0.4) * half;
       const off = Math.ceil(k / 2) * (k % 2 ? 1 : -1) * 25 + (row % 2) * 12.5 + shift;
       const x = 200 + ((((off + half) % (2 * half)) + 2 * half) % (2 * half)) - half;
-      pos.set(b.n, { x, y: tierY(lvl) - 27 - row * 17 - rand(b.n) * 2 }); // top kendi katının yeşilliğinde asılı
+      pos.set(b.n, { x, y: tierY(lvl) - 27 - row * 17 - rand(b.n) * 2 });
     });
   }
   return pos;
@@ -225,6 +304,15 @@ export function createScene(svg, { onTap } = {}) {
   svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
   drawTree(svg);
   const layer = el('g', { class: 'balls' }, svg);
+  const actors = el('g', { class: 'actors' }, svg);
+  const flakes = el('g', { class: 'snowfall', 'aria-hidden': 'true' }, svg);
+  for (let i = 0; i < 46; i++) {
+    const near = i % 3 === 0; // önde yağan iri taneler daha hızlı
+    el('circle', {
+      cx: (rand(i + 700) * (W + 40) - 20).toFixed(1), cy: -20, r: (near ? 1.8 + rand(i) * 1.2 : 0.8 + rand(i + 1) * 0.9).toFixed(2), fill: '#fff', opacity: near ? '.95' : '.7',
+      style: `--t:${(near ? 6 + rand(i + 2) * 3 : 10 + rand(i + 3) * 6).toFixed(1)}s;--d:${(-rand(i + 4) * 16).toFixed(1)}s;--x:${((rand(i + 5) - 0.5) * 60).toFixed(0)}px`,
+    }, flakes);
+  }
   const nodes = new Map(); // n -> { g, x, y }
   let view = { y: 0, h: H };
 
@@ -233,7 +321,7 @@ export function createScene(svg, { onTap } = {}) {
     if (g) onTap?.(Number(g.dataset.n), g);
   });
 
-  return {
+  const scene = {
     update(balls) {
       const pos = layout(balls);
       for (const b of balls) {
@@ -250,17 +338,16 @@ export function createScene(svg, { onTap } = {}) {
         node.x = p.x;
         node.y = p.y;
         node.g.classList.toggle('ground', !!p.ground);
+        node.g.classList.toggle('float', !!p.float);
         node.g.style.transform = `translate(${p.x}px, ${p.y}px)`;
         node.g.setAttribute('aria-label', `${b.name}, ${b.level ? `${b.level}. kat` : 'henüz ağaçta değil'}`);
         if (node.g.style.transition === 'none') requestAnimationFrame(() => (node.g.style.transition = ''));
       }
-      // Kendi topun en üstte çizilsin.
       for (const b of balls) if (b.you) layer.appendChild(nodes.get(b.n).g);
     },
     position(n) {
       return nodes.get(n);
     },
-    // Kısa zıplama (bir doğru daha gerekiyor) ya da üzgün sallanma (yanlış).
     hop(n, kind) {
       const hop = nodes.get(n)?.g.querySelector('.hop');
       if (!hop || reduced) return;
@@ -269,20 +356,100 @@ export function createScene(svg, { onTap } = {}) {
         : [{ transform: 'translateY(0)' }, { transform: 'translateY(-12px)' }, { transform: 'translateY(0)' }, { transform: 'translateY(-4px)' }, { transform: 'translateY(0)' }];
       hop.animate(frames, { duration: 650, easing: 'ease-out' });
     },
-    // Topun yeni dalına varınca etrafa yıldız tozu saçılır.
     sparkle(n) {
       const node = nodes.get(n);
       if (!node || reduced) return;
-      const g = el('g', { transform: `translate(${node.x} ${node.y + 8 + R})`, class: 'sparkle' }, svg);
-      for (let i = 0; i < 14; i++) {
-        const a = (Math.PI * 2 * i) / 14;
+      const g = el('g', { transform: `translate(${node.x} ${node.y + 8 + R})` }, actors);
+      for (let i = 0; i < 16; i++) {
+        const a = (Math.PI * 2 * i) / 16;
         const s = el('path', { d: 'M0 -3 L.9 -.9 L3 0 L.9 .9 L0 3 L-.9 .9 L-3 0 L-.9 -.9Z', fill: i % 2 ? '#ffe07a' : '#fff' }, g);
-        const d = 20 + rand(i + n) * 16;
-        s.animate([{ transform: 'translate(0,0) scale(1)', opacity: 1 }, { transform: `translate(${Math.cos(a) * d}px, ${Math.sin(a) * d}px) scale(.2)`, opacity: 0 }], { duration: 900, easing: 'cubic-bezier(.2,.7,.3,1)', fill: 'forwards' });
+        const d = 22 + rand(i + n) * 18;
+        s.animate([{ transform: 'translate(0,0) scale(1.2)', opacity: 1 }, { transform: `translate(${Math.cos(a) * d}px, ${Math.sin(a) * d}px) scale(.2)`, opacity: 0 }], { duration: 950, easing: 'cubic-bezier(.2,.7,.3,1)', fill: 'forwards' });
       }
-      setTimeout(() => g.remove(), 950);
+      setTimeout(() => g.remove(), 1000);
     },
-    // Kamera: görünen pencereyi yumuşakça bir y konumuna kaydırır (0 = tüm ağaç).
+    // Gökyüzünde havai fişek.
+    fireworks(count = 3) {
+      if (reduced) return;
+      for (let f = 0; f < count; f++) {
+        setTimeout(() => {
+          const cx = 60 + rand(f * 3 + Date.now() % 97) * 280;
+          const cy = 50 + rand(f * 5 + 11) * 150;
+          const color = BULBS[f % BULBS.length];
+          const g = el('g', { transform: `translate(${cx.toFixed(0)} ${cy.toFixed(0)})` }, actors);
+          for (let i = 0; i < 22; i++) {
+            const a = (Math.PI * 2 * i) / 22;
+            const d = 30 + rand(i + f) * 16;
+            el('circle', { r: 1.8, fill: i % 3 ? color : '#fff' }, g).animate(
+              [{ transform: 'translate(0,0)', opacity: 1 }, { transform: `translate(${Math.cos(a) * d}px, ${Math.sin(a) * d + 10}px)`, opacity: 0 }],
+              { duration: 1300, easing: 'cubic-bezier(.15,.7,.3,1)', fill: 'forwards' });
+          }
+          setTimeout(() => g.remove(), 1400);
+        }, f * 520);
+      }
+    },
+    // Oyun sonu: iki çocuk gelir, biri merdivene çıkıp süzülen topu ulaştığı kata asar.
+    async ceremony(balls, n, { onHang, onDone } = {}) {
+      const node = nodes.get(n);
+      const to = layout(balls).get(n);
+      if (!node || !to || reduced) { scene.update(balls); onHang?.(); onDone?.(); return; }
+      const ball = node.g;
+      ball.style.transition = 'none';
+      const ladder = !to.ground;
+      const ax = Math.min(W - 18, to.x + 10); // merdiven ve çocuğun durduğu yer
+      const bx = ax + 30 < W - 8 ? ax + 30 : ax - 30;
+      const kidA = drawKid('#c8372d', '#2f7a55', '#ffd9b8', '#5a3a28', false);
+      const kidB = drawKid('#2d5fa8', '#e2b65a', '#e9b98f', '#3b2416', true);
+      const steps = el('g', {}, actors);
+      steps.append(kidB, kidA);
+      actors.appendChild(ball); // taşınırken çocukların önünde dursun
+      kidA.style.transform = `translate(${W + 30}px, ${FEET}px)`;
+      kidB.style.transform = `translate(${W + 60}px, ${FEET}px)`;
+      kidA.classList.add('walking');
+      kidB.classList.add('walking');
+      await Promise.all([
+        move(kidA, [at(W + 30, FEET), at(ax, FEET)], 1500, 'ease-out'),
+        move(kidB, [at(W + 60, FEET), at(bx, FEET)], 1700, 'ease-out'),
+      ]);
+      kidA.classList.remove('walking');
+      kidB.classList.remove('walking');
+      let lad;
+      if (ladder) {
+        lad = drawLadder(ax, to.y + 30);
+        steps.insertBefore(lad, kidB);
+        await lad.animate([{ transform: 'scaleY(0)', opacity: 0 }, { transform: 'scaleY(1)', opacity: 1 }], { duration: 600, easing: 'cubic-bezier(.34,1.3,.64,1)', fill: 'forwards' }).finished;
+      }
+      // Top süzüldüğü yerden çocuğun eline iner.
+      await move(ball, [at(node.x, node.y), at(ax - 10, FEET - 40)], 800, 'cubic-bezier(.4,0,.2,1)');
+      const top = ladder ? to.y + 40 : FEET;
+      const climb = ladder ? 500 + (FEET - top) * 3.2 : 0;
+      if (ladder) {
+        kidA.classList.add('climbing');
+        await Promise.all([
+          move(kidA, [at(ax, FEET), at(ax, top)], climb),
+          move(ball, [at(ax - 10, FEET - 40), at(ax - 10, top - 40)], climb),
+        ]);
+        kidA.classList.remove('climbing');
+      }
+      await move(ball, [at(ax - 10, top - 40), at(to.x, to.y)], 450, 'cubic-bezier(.34,1.45,.64,1)');
+      ball.getAnimations().forEach((a) => a.cancel());
+      layer.appendChild(ball);
+      scene.update(balls);
+      requestAnimationFrame(() => (ball.style.transition = ''));
+      scene.sparkle(n);
+      svg.querySelector('.star')?.animate([{ transform: `translate(200px, ${tierY(10) - STEP * 1.75 - 6}px) scale(1)` }, { transform: `translate(200px, ${tierY(10) - STEP * 1.75 - 6}px) scale(1.35)` }, { transform: `translate(200px, ${tierY(10) - STEP * 1.75 - 6}px) scale(1)` }], { duration: 700 });
+      onHang?.();
+      if (ladder) {
+        kidA.classList.add('climbing');
+        await move(kidA, [at(ax, top), at(ax, FEET)], climb * 0.6);
+        kidA.classList.remove('climbing');
+        lad.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 400, fill: 'forwards' }).finished.then(() => lad.remove());
+      }
+      kidA.classList.add('cheer');
+      kidB.classList.add('cheer');
+      if (!to.ground) scene.fireworks(to.y < 200 ? 5 : 3);
+      onDone?.();
+    },
     focus(y, h = H, instant = false) {
       const from = { ...view };
       const to = { y: Math.max(0, Math.min(H - h, y)), h };
@@ -298,4 +465,5 @@ export function createScene(svg, { onTap } = {}) {
       requestAnimationFrame(step);
     },
   };
+  return scene;
 }
