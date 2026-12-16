@@ -1,5 +1,7 @@
 import { QUESTIONS } from '/questions.js';
 import { createScene, BALL_COLORS, H } from '/tree.js';
+import { buddy, say } from '/snowman.js';
+import { sfx, toggleSound, soundOn } from '/sound.js';
 
 const orb = (n, small = false) => `<span class="orb${small ? ' small' : ''}" style="--c:${BALL_COLORS[n % BALL_COLORS.length]}" aria-hidden="true"></span>`;
 
@@ -8,9 +10,21 @@ const toastEl = document.getElementById('toast');
 const token = (localStorage.kimTanirToken ??= crypto.randomUUID()); // bu tarayıcının topu
 const owned = () => JSON.parse(localStorage.kimTanirOwned || '[]');
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const initial = (name) => ([...String(name).trim()][0] ?? '').toLocaleUpperCase('tr');
+// Büyük cam top: davet ekranında arkadaşın asacağı top, harfi yazdıkça değişir.
+const bauble = (n, name = '') => `<div class="bauble" style="--c:${BALL_COLORS[n % BALL_COLORS.length]}" aria-hidden="true"><span class="glass"><b>${esc(initial(name))}</b></span></div>`;
+const pick = (list) => list[Math.floor(Math.random() * list.length)];
 const GAME_VIEW = 330; // oyun sırasında kameranın gösterdiği yükseklik
 let poll = null;
 
+
+const soundBtn = document.getElementById('sound');
+const paintSound = () => {
+  soundBtn.classList.toggle('off', !soundOn());
+  soundBtn.setAttribute('aria-label', soundOn() ? 'Sesi kapat' : 'Sesi aç');
+};
+soundBtn.onclick = () => { toggleSound(); paintSound(); };
+paintSound();
 
 function toast(text, ms = 2600) {
   toastEl.textContent = text;
@@ -76,7 +90,7 @@ function homePage() {
   const mine = owned();
   app.innerHTML = `
     <h1>Kim Tanır?</h1>
-    <p class="lead">20 soruyu kendin için cevapla, ağacını arkadaşlarına gönder. Seni bildikçe topları ağacın tepesine tırmansın.</p>
+    ${buddy('Selam, ben Kartopu. Sen 20 soruyu kendin için cevapla, linki arkadaşlarına at. Seni bildikçe topları ağacın tepesine tırmanır.')}
     ${sceneHtml()}
     <a class="button primary" href="/kur" data-go>Ağacımı kur</a>
     ${mine.length ? `<div class="owned"><p class="muted">Kurduğun ağaçlar</p>${mine.map((t) => `<a href="/a/${t.id}" data-go>${esc(t.name)} · ağacı gör →</a>`).join('')}</div>` : ''}`;
@@ -93,6 +107,7 @@ function homePage() {
 
 /* ---------- Ağaç kurma: ad + 20 soru ---------- */
 
+const SETUP_LINES = ['Bunu bilen çıkar mı acaba', 'Hmm, ben de merak ettim', 'Bu kolay gibi ama değil', 'Bunu en yakınların bilir', 'Not alıyorum', 'Bu soru ayırt eder', 'İlginç bir seçim olacak', 'Kimse tahmin edemeyecek bence'];
 const loadDraft = () => JSON.parse(localStorage.kimTanirDraft || 'null') ?? { name: '', answers: [], step: 0 };
 const saveDraft = (d) => (localStorage.kimTanirDraft = JSON.stringify(d));
 
@@ -102,7 +117,7 @@ function setupPage() {
     app.innerHTML = `
       <a class="button ghost back" href="/" data-go>← Vazgeç</a>
       <h1 class="section">Önce adın</h1>
-      <p class="lead">Arkadaşların ağacının tepesinde bu adı görecek. Sonra 20 soruyu kendin için cevaplayacaksın.</p>
+      ${buddy('Arkadaşların ağacının tepesinde bu adı görecek. Sonra 20 soruyu kendin için cevaplayacaksın.')}
       <form id="f">
         <label for="name">Adın</label>
         <input id="name" type="text" maxlength="20" autocomplete="given-name" value="${esc(d.name)}" required>
@@ -120,9 +135,14 @@ function setupPage() {
   }
   const i = d.step - 1;
   const q = QUESTIONS[i];
+  const line = i === 0 ? ['Dürüst cevapla, arkadaşların bunu tahmin edecek', 'happy']
+    : i === 9 ? ['Yarıladık bile', 'happy']
+    : i === QUESTIONS.length - 1 ? ['Son soru, sonra ağacın hazır', 'wow']
+    : [SETUP_LINES[i % SETUP_LINES.length], 'idle'];
   app.innerHTML = `<div class="setup">
     <div class="step"><button class="ghost back" id="back">← Geri</button><span>${d.step} / ${QUESTIONS.length}</span></div>
     <div class="progress"><span style="transform:scaleX(${i / QUESTIONS.length})"></span></div>
+    ${buddy(line[0], line[1], 'small')}
     <div class="qcard">
       <p class="card-meta">Kendi cevabını seç</p>
       <h2>${esc(q.q)}</h2>
@@ -136,6 +156,7 @@ function setupPage() {
     opts.dataset.busy = 1;
     opts.querySelector('.chosen')?.classList.remove('chosen');
     b.classList.add('chosen');
+    sfx.tap();
     d.answers[i] = Number(b.dataset.c);
     if (d.step < QUESTIONS.length) d.step++;
     saveDraft(d);
@@ -217,24 +238,32 @@ async function treePage(id) {
   sessionStorage.removeItem('kimTanirNew');
   sessionStorage.removeItem('kimTanirFinished');
   const you = tree.balls.find((b) => b.you);
-  const asks = `<p class="eyebrow">${esc(tree.ownerName)} soruyor</p><h1>Beni ne kadar tanıyorsun?</h1>`;
+  const owner = esc(tree.ownerName);
+  const asks = `<p class="eyebrow">${owner} soruyor</p><h1>Beni ne kadar tanıyorsun?</h1>`;
+  const leader = tree.balls.filter((b) => b.level > 0).sort((a, b) => b.level - a.level || a.n - b.n)[0];
+  const facts = tree.balls.length ? `<p class="facts">Ağaçta ${tree.balls.length} top${leader ? ` · Tepede: ${esc(leader.name)}, ${leader.level}. kat` : ''}</p>` : '';
 
   let top;
   let bottom;
   if (isOwner) {
-    top = `<p class="eyebrow">${isNew ? 'Ağacın hazır' : 'Senin ağacın'}</p><h1>${esc(tree.ownerName)}</h1>
-      <p class="lead">${tree.balls.length ? `${tree.balls.length} arkadaşın topunu astı` : 'Ağaç henüz boş. Linki gönder, ilk topu arkadaşların assın.'}</p>`;
+    top = `<p class="eyebrow">${isNew ? 'Ağacın hazır' : 'Senin ağacın'}</p><h1>${owner}</h1>
+      ${buddy(tree.balls.length
+        ? `${tree.balls.length} arkadaşın topunu astı.${leader ? ` Şu an tepeye en yakın ${esc(leader.name)}.` : ''}`
+        : 'Ağacın hazır ama henüz boş. Linki gönder, ilk topu arkadaşların assın.', tree.balls.length ? 'happy' : 'idle')}`;
     bottom = '<button class="primary" id="share">Linki arkadaşlarına gönder</button>';
   } else if (you?.done) {
-    top = `<p class="eyebrow">${esc(tree.ownerName)} hakkındaki sonucun</p><p class="big">${levelText(you)}</p>
-      <p class="lead">${tree.you.correct}/${tree.total} doğru. ${verdict(you.level)}</p>`;
+    top = `<p class="eyebrow">${owner} hakkındaki sonucun</p><p class="big">${levelText(you)}</p>
+      ${buddy(`${tree.you.correct}/${tree.total} doğru. ${verdict(you.level)}`, you.level >= 7 ? 'wow' : you.level >= 4 ? 'happy' : 'sad')}`;
     bottom = '<button class="primary" id="share">Sonucumu paylaş</button><a class="button ghost" href="/kur" data-go>Sen de kendi ağacını kur</a>';
   } else if (you) {
-    top = `${asks}<p class="lead">${you.answered}/${tree.total} soru cevapladın, topun ${you.level ? `${you.level}. katta` : 'henüz yerde'}</p>`;
+    top = `${asks}${buddy(`${you.answered}/${tree.total} soru cevapladın, topun ${you.level ? `${you.level}. katta` : 'henüz yerde'}. Kaldığın yerden devam edelim mi?`)}`;
     bottom = '<button class="primary" id="play">Kaldığın yerden devam et</button>';
   } else {
-    top = `${asks}<p class="lead">20 soru, 10 kat. Her 2 doğru cevapta topun bir dal yukarı çıkar. ${tree.balls.length ? `${tree.balls.length} kişi topunu astı.` : 'İlk topu sen asacaksın.'}</p>`;
-    bottom = `<form id="join"><label for="name">Adın</label><input id="name" type="text" maxlength="20" autocomplete="given-name" value="${esc(localStorage.kimTanirName ?? '')}" required>
+    top = `${buddy(`<b>${owner}</b> seni yılbaşı ağacına çağırıyor. 20 soru var, her 2 doğruda topun bir dal yukarı çıkar.${tree.balls.length ? '' : ' İlk topu sen asacaksın.'}`, 'happy')}
+      <h1 class="invite">Beni ne kadar tanıyorsun?</h1>${facts}`;
+    const saved = localStorage.kimTanirName ?? '';
+    bottom = `<form id="join" class="join">${bauble(tree.balls.length, saved)}
+      <label for="name">Topuna adını yaz</label><input id="name" type="text" maxlength="20" autocomplete="given-name" value="${esc(saved)}" required>
       <button class="primary">Topumu as, başla</button></form>`;
   }
   app.innerHTML = `${top}${sceneHtml()}${bottom}<div id="stats"></div><div id="ranks">${ranks(tree.balls, tree.total)}</div>
@@ -246,8 +275,10 @@ async function treePage(id) {
   if (justFinished && you) {
     // Oyundan gelince kamera topundan başlayıp tüm ağacı gösterecek şekilde geri çekilir.
     scene.focus(scene.position(you.n).y - 200, GAME_VIEW, true);
-    setTimeout(() => { scene.focus(0, H); scene.sparkle(you.n); }, 500);
+    setTimeout(() => { scene.focus(0, H); scene.sparkle(you.n); sfx.finish(); }, 500);
   }
+  const nameInput = app.querySelector('#join #name');
+  nameInput?.addEventListener('input', () => (app.querySelector('.bauble b').textContent = initial(nameInput.value)));
 
   app.querySelector('#share')?.addEventListener('click', () =>
     share(id, isOwner
@@ -262,7 +293,9 @@ async function treePage(id) {
     btn.disabled = true;
     try {
       localStorage.kimTanirName = name;
-      playPage(await api('POST', `/api/trees/${id}/balls`, { name }));
+      const joined = await api('POST', `/api/trees/${id}/balls`, { name });
+      sfx.hang();
+      playPage(joined);
     } catch (err) {
       toast(err.message);
       btn.disabled = false;
@@ -304,6 +337,9 @@ async function treePage(id) {
 
 /* ---------- Oyun ---------- */
 
+const ASK_LINES = ['Peki bunu biliyor musun?', 'Bu soruda {o} ne seçti?', 'Bunu bilirsen çok iyisin', 'Düşün, acele yok', 'Bunu tahmin et bakalım'];
+const RIGHT_LINES = ['Doğru, bir doğru daha ve topun bir dal yukarı', 'Bildin, az kaldı', 'Doğru, iyi gidiyorsun'];
+
 function playPage(tree) {
   clearInterval(poll);
   scrollTo(0, 0);
@@ -311,14 +347,15 @@ function playPage(tree) {
   const me = balls.find((b) => b.you);
   let answered = tree.you.answered;
   app.innerHTML = `
-    <div class="hud"><span class="count" id="count"></span><span class="lvl" id="lvl"></span></div>
+    <div class="hud">${orb(me.n)}<span class="count" id="count"></span><span class="lvl" id="lvl"></span></div>
     ${sceneHtml('game')}
+    ${buddy('', 'idle', 'small')}
     <div class="qcard">
       <h2 id="q"></h2>
       <div class="options" id="opts"></div>
-      <p class="feedback" id="fb" aria-live="polite"></p>
     </div>`;
   const $ = (s) => app.querySelector(s);
+  const owner = esc(tree.ownerName);
   const scene = mountScene(() => balls);
   scene.update(balls);
   const follow = (instant) => scene.focus(scene.position(me.n).y - 200, GAME_VIEW, instant);
@@ -335,8 +372,7 @@ function playPage(tree) {
     $('#q').textContent = q.q;
     $('#opts').className = 'options';
     $('#opts').innerHTML = q.options.map((o, c) => `<button class="opt" data-c="${c}">${esc(o)}</button>`).join('');
-    $('#fb').textContent = '';
-    $('#fb').className = 'feedback';
+    say(app.querySelector('.buddy'), answered === 0 ? `Sence ${owner} ne der?` : pick(ASK_LINES).replace('{o}', owner), 'idle');
   }
 
   $('#opts').onclick = async (e) => {
@@ -360,7 +396,7 @@ function playPage(tree) {
     opts.classList.add('done');
     opts.children[r.answer].classList.add('right');
     if (!r.hit) b.classList.add('wrong');
-    const fb = $('#fb');
+    const bud = app.querySelector('.buddy');
     const climbed = r.level > me.level;
     me.level = r.level;
     if (climbed) {
@@ -372,16 +408,16 @@ function playPage(tree) {
       lvl.classList.remove('bump');
       void lvl.offsetWidth; // animasyonu yeniden başlat
       lvl.classList.add('bump');
-      fb.textContent = me.level === 10 ? 'Tepeye ulaştın' : `Bir dal yukarı, artık ${me.level}. kattasın`;
-      fb.className = 'feedback up';
+      if (me.level === 10) { sfx.finish(); say(bud, 'Tepeye ulaştın, yıldızın hemen yanındasın', 'wow'); }
+      else { sfx.climb(); say(bud, `Bir dal yukarı, artık ${me.level}. kattasın`, 'happy'); }
     } else if (r.hit) {
       scene.hop(me.n);
-      fb.textContent = answered < tree.total ? 'Doğru, bir doğru daha ve bir dal yukarı' : 'Doğru';
-      fb.className = 'feedback up';
+      sfx.right();
+      say(bud, answered < tree.total ? pick(RIGHT_LINES) : 'Doğru', 'happy');
     } else {
       scene.hop(me.n, 'shake');
-      fb.textContent = `${tree.ownerName} “${QUESTIONS[answered - 1].options[r.answer]}” demişti`;
-      fb.className = 'feedback miss';
+      sfx.wrong();
+      say(bud, `Olmadı, ${owner} “${esc(QUESTIONS[answered - 1].options[r.answer])}” demişti`, 'sad');
     }
     setTimeout(show, climbed ? 2000 : 1600);
   };

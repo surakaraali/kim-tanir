@@ -11,8 +11,6 @@
   --ink-2: #6f6676;
   --red: #b3352a;          /* tek vurgu: ana düğme */
   --gold: #e2b65a;         /* yalnızca kendi topun ve kat sonucu */
-  --ok: #2f8a5b;
-  --miss: #c63a2c;
   --opt-a: #b3352a;
   --opt-b: #2d4f8a;
   --ease: cubic-bezier(.22, 1, .36, 1);
@@ -64,7 +62,7 @@ label { display: block; font-weight: 500; color: var(--text-2); margin: 1.5rem 0
 .scene { position: relative; border-radius: 1.5rem; overflow: hidden; margin: 1.5rem 0 0; }
 .scene svg { display: block; width: 100%; height: auto; max-height: 64dvh; touch-action: manipulation; }
 .scene.game { margin: .75rem 0; }
-.scene.game svg { height: 46dvh; max-height: none; }
+.scene.game svg { height: 42dvh; max-height: none; }
 .scene .tier-num { fill: rgba(70, 52, 38, .5); font-size: 11px; font-weight: 600; font-family: inherit; }
 
 /* Topun dala tırmanışı oyunun asıl anı, bu yüzden yaylanması bilerek bırakıldı. */
@@ -91,7 +89,8 @@ label { display: block; font-weight: 500; color: var(--text-2); margin: 1.5rem 0
 
 /* Kurulum */
 .setup { min-height: calc(100dvh - 3.5rem); display: flex; flex-direction: column; }
-.setup .qcard { margin: auto 0; }
+
+.setup .qcard { margin: 0 0 auto; }
 .step { display: flex; justify-content: space-between; align-items: center; color: var(--muted); font-weight: 500; font-variant-numeric: tabular-nums; }
 .progress { height: .25rem; border-radius: .125rem; background: var(--hairline); overflow: hidden; margin: .5rem 0 1.5rem; }
 .progress span { display: block; height: 100%; background: var(--text); transition: transform 300ms var(--ease); transform-origin: left; }
@@ -122,14 +121,11 @@ label { display: block; font-weight: 500; color: var(--text-2); margin: 1.5rem 0
 @keyframes nope { 25%, 75% { translate: -4px 0; } 50% { translate: 4px 0; } }
 
 /* Oyun */
-.hud { display: flex; justify-content: space-between; align-items: baseline; font-variant-numeric: tabular-nums; }
+.hud { display: flex; align-items: baseline; padding-right: 3.25rem; font-variant-numeric: tabular-nums; }
 .hud .count { color: var(--muted); font-weight: 500; }
 .hud .lvl { color: var(--gold); font-weight: 600; font-size: 1.25rem; display: inline-block; }
 .hud .lvl.bump { animation: bump 300ms var(--ease); }
 @keyframes bump { 50% { transform: scale(1.1); } }
-.feedback { min-height: 1.5rem; font-weight: 600; margin: .75rem 0 0; text-align: center; color: var(--ink-2); }
-.feedback.up { color: var(--ok); }
-.feedback.miss { color: var(--miss); }
 
 /* Sonuç */
 .big { font-size: 4rem; line-height: 1; font-weight: 600; color: var(--gold); margin: .25rem 0 .5rem; font-variant-numeric: tabular-nums; }
@@ -158,6 +154,74 @@ label { display: block; font-weight: 500; color: var(--text-2); margin: 1.5rem 0
 .owned { display: grid; gap: .5rem; margin-top: 2rem; }
 .owned p { margin: 0; }
 .owned a { color: var(--text); background: var(--surface); border-radius: .75rem; padding: .75rem 1rem; text-decoration: none; font-weight: 500; }
+
+/* Kartopu ve konuşma balonu */
+.buddy { display: flex; align-items: flex-end; gap: .5rem; margin: 1rem 0 0; }
+.buddy .sm { flex: none; width: 5.5rem; height: auto; overflow: visible; animation: bob 3.2s ease-in-out infinite; transform-origin: 50% 100%; }
+.buddy .bubble {
+  position: relative; flex: 1; background: var(--paper); color: var(--ink); border-radius: 1rem; padding: .75rem 1rem;
+  margin-bottom: 2.5rem; font-weight: 500; line-height: 1.4; box-shadow: 0 4px 0 rgba(0,0,0,.18);
+}
+.buddy .bubble::before { /* balonun kuyruğu kardan adama bakar */
+  content: ""; position: absolute; left: -.5rem; bottom: .75rem; width: 1rem; height: 1rem; background: var(--paper);
+  clip-path: polygon(100% 0, 0 60%, 100% 100%);
+}
+.buddy .bubble p { margin: 0; }
+.buddy .bubble b { color: var(--red); font-weight: 600; }
+.buddy.small { margin: .5rem 0; }
+.setup .buddy.small { margin-top: auto; }
+.buddy.small .sm { width: 3.75rem; }
+.buddy.small .bubble { margin-bottom: 1.25rem; padding: .5rem .75rem; min-height: 2.75rem; display: flex; align-items: center; }
+@keyframes bob { 50% { transform: translateY(-2px) rotate(-1deg); } }
+
+.sm .v { display: none; }
+.sm .eyes { transform-origin: 60px 68px; animation: blink 4.6s infinite; }
+@keyframes blink { 0%, 93%, 100% { transform: scaleY(1); } 96% { transform: scaleY(.1); } }
+.sm .arm { transition: transform 300ms var(--ease); }
+.sm .arm-l { transform-origin: 32px 110px; }
+.sm .arm-r { transform-origin: 88px 110px; }
+[data-mood=idle] .v-dot, [data-mood=idle] .v-smile,
+[data-mood=happy] .v-arc, [data-mood=happy] .v-open,
+[data-mood=sad] .v-dot, [data-mood=sad] .v-sad, [data-mood=sad] .v-frown,
+[data-mood=wow] .v-big, [data-mood=wow] .v-o { display: inline; }
+[data-mood=happy] .arm-l, [data-mood=wow] .arm-l { transform: rotate(28deg); }
+[data-mood=happy] .arm-r, [data-mood=wow] .arm-r { transform: rotate(-28deg); }
+[data-mood=sad] .arm-l { transform: rotate(-22deg); }
+[data-mood=sad] .arm-r { transform: rotate(22deg); }
+
+/* Pencerede yağan kar */
+.scene .flakes circle { animation: fall var(--t) linear infinite; animation-delay: var(--d); opacity: .9; }
+@keyframes fall { from { transform: translate(0, 0); } to { transform: translate(6px, 124px); } }
+
+/* Davet: büyük cam top ve ad */
+.invite { margin-top: 1.5rem; }
+.facts { color: var(--text-2); font-weight: 500; margin: 0; }
+.join { background: var(--surface); border-radius: 1.5rem; padding: 0 1rem 1rem; margin-top: 1.5rem; box-shadow: inset 0 0 0 1px var(--hairline); }
+.join label { margin-top: .75rem; text-align: center; }
+.join input { text-align: center; background: var(--night); }
+.bauble { position: relative; width: 7rem; margin: 0 auto; padding-top: 2.5rem; transform-origin: 50% 0; animation: swing 3.6s ease-in-out infinite; }
+.bauble::before { content: ""; position: absolute; left: 50%; top: 0; width: 1px; height: 2.25rem; background: #c9b37a; }
+.bauble::after { content: ""; position: absolute; left: 50%; top: 1.875rem; translate: -50% 0; width: 1.5rem; height: 1rem; border-radius: .25rem; background: linear-gradient(90deg, #b89a55, #e8d49a 45%, #a3874a); }
+.bauble .glass {
+  display: grid; place-items: center; width: 7rem; height: 7rem; border-radius: 50%;
+  background: radial-gradient(circle at 34% 28%, rgba(255,255,255,.9) 0 7%, rgba(255,255,255,0) 26%), radial-gradient(circle at 40% 35%, transparent 55%, rgba(0,0,0,.35)), var(--c);
+}
+.bauble b { color: #fff; font-size: 3rem; font-weight: 700; line-height: 1; text-shadow: 0 2px 0 rgba(0,0,0,.25); }
+@keyframes swing { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg); } }
+
+/* Ses düğmesi */
+.sound {
+  position: absolute; top: max(.75rem, env(safe-area-inset-top)); right: max(.75rem, calc(50vw - 15rem + .75rem)); z-index: 6; width: 2.75rem; min-height: 2.75rem; height: 2.75rem;
+  padding: 0; border-radius: 50%; background: rgba(39, 32, 27, .85); color: var(--text-2); box-shadow: inset 0 0 0 1px var(--hairline);
+}
+.sound svg { width: 1.25rem; height: 1.25rem; }
+.sound .mute, .sound.off .wave { display: none; }
+.sound.off .mute { display: inline; }
+
+/* Sayfanın üstündeki öğeler ses düğmesinin altında kalmasın */
+main > .buddy:first-child .bubble, .step { margin-right: 3.25rem; }
+.hud .orb { margin: 0 .5rem 0 0; align-self: center; }
+.hud .count { flex: 1; }
 
 #toast {
   position: fixed; left: 50%; bottom: max(1.5rem, env(safe-area-inset-bottom)); translate: -50% 0; z-index: 5; margin: 0;

@@ -1,4 +1,6 @@
 // Yılbaşı ağacı sahnesi (SVG). Toplar sırasına göre renk ve desen alır, katına göre dala asılır.
+import { SNOWMAN } from '/snowman.js';
+
 const NS = 'http://www.w3.org/2000/svg';
 export const W = 400;
 export const H = 600;
@@ -58,6 +60,8 @@ function drawTree(svg) {
     <linearGradient id="trunk" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#6e4a30"/><stop offset="1" stop-color="#4a301e"/></linearGradient>
     <clipPath id="ballClip" clipPathUnits="userSpaceOnUse"><circle cx="0" cy="${8 + R}" r="${R}"/></clipPath>
     ${BALL_COLORS.map((c, i) => `<radialGradient id="ball${i}" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".75"/><stop offset=".18" stop-color="${c}"/><stop offset="1" stop-color="${c}"/></radialGradient>`).join('')}
+    <linearGradient id="nightSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1e2c46"/><stop offset="1" stop-color="#3f5578"/></linearGradient>
+    <clipPath id="glass" clipPathUnits="userSpaceOnUse"><rect x="36" y="72" width="76" height="104" rx="2"/></clipPath>
     <radialGradient id="shade" cx=".4" cy=".35" r=".7"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".4"/></radialGradient>`;
 
   // Oda: lambanın aydınlattığı duvar, süpürgelik ve parke.
@@ -70,7 +74,11 @@ function drawTree(svg) {
     el('line', { x1: -200, y1: FLOOR + dy, x2: W + 200, y2: FLOOR + dy }, planks);
     for (let x = -180 + r * 47; x < W + 200; x += 150) el('line', { x1: x, y1: FLOOR + (r ? [10, 23, 39][r - 1] : 0), x2: x, y2: FLOOR + dy }, planks);
   });
-  el('ellipse', { cx: 200, cy: GROUND - 6, rx: 150, ry: 11, fill: '#00000038' }, svg); // ağacın yerdeki gölgesi
+  // Yuvarlak halı ve ağacın üstündeki gölgesi.
+  el('ellipse', { cx: 200, cy: GROUND - 2, rx: 178, ry: 18, fill: '#8f3a2e' }, svg);
+  el('ellipse', { cx: 200, cy: GROUND - 2, rx: 164, ry: 13, fill: 'none', stroke: '#e3c48c', 'stroke-width': 1.6, 'stroke-dasharray': '5 4' }, svg);
+  el('ellipse', { cx: 200, cy: GROUND - 6, rx: 150, ry: 11, fill: '#00000038' }, svg);
+  drawWindow(svg);
 
   // Gövde ve hasır sepet.
   el('rect', { x: 191, y: BASE - 8, width: 18, height: FLOOR - BASE + 14, fill: 'url(#trunk)' }, svg);
@@ -127,6 +135,25 @@ function drawTree(svg) {
     return `${(Math.cos(a) * r).toFixed(1)},${(Math.sin(a) * r).toFixed(1)}`;
   }).join(' ');
   el('polygon', { points: pts, fill: '#d6a944', stroke: '#9a7426', 'stroke-width': 1, 'stroke-linejoin': 'round' }, star);
+}
+
+// Duvardaki pencere: dışarıda kar yağar, Kartopu içeri bakar (içeride erirdi).
+function drawWindow(svg) {
+  const win = el('g', { class: 'window' }, svg);
+  el('rect', { x: 28, y: 64, width: 92, height: 120, rx: 4, fill: '#e9dfcf', stroke: '#b9a88f', 'stroke-width': 1 }, win);
+  const glass = el('g', { 'clip-path': 'url(#glass)' }, win);
+  el('rect', { x: 36, y: 72, width: 76, height: 104, fill: 'url(#nightSky)' }, glass);
+  for (let i = 0; i < 6; i++) el('circle', { cx: 42 + rand(i + 40) * 64, cy: 78 + rand(i + 60) * 34, r: 0.8, fill: '#fff', opacity: 0.7 }, glass);
+  el('path', { d: 'M36 160 Q60 146 84 154 T112 150 V176 H36 Z', fill: '#e8eef5' }, glass);
+  el('svg', { x: 70, y: 118, width: 40, height: 54, viewBox: '0 0 120 162', class: 'sm', 'data-mood': 'happy', 'aria-hidden': 'true' }, glass).innerHTML = SNOWMAN;
+  const flakes = el('g', { class: 'flakes' }, glass);
+  for (let i = 0; i < 16; i++) {
+    el('circle', { cx: 38 + rand(i + 3) * 72, cy: 60, r: 0.9 + rand(i + 9) * 1.1, fill: '#fff', style: `--d:${(-rand(i + 21) * 7).toFixed(2)}s;--t:${(5 + rand(i + 31) * 3).toFixed(2)}s` }, flakes);
+  }
+  // Kasa ve kayıtlar camın üstünde.
+  el('path', { d: 'M74 72 V176 M36 124 H112', stroke: '#e9dfcf', 'stroke-width': 4 }, win);
+  el('rect', { x: 36, y: 72, width: 76, height: 104, fill: 'none', stroke: '#cdbfa8', 'stroke-width': 1.5 }, win);
+  el('rect', { x: 22, y: 182, width: 104, height: 7, rx: 2, fill: '#f1e9dc', stroke: '#c8b89f', 'stroke-width': 1 }, win);
 }
 
 function drawGift(svg, x, y, w, h, box, ribbon) {
