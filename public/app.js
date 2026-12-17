@@ -1,6 +1,7 @@
 import { QUESTIONS } from '/questions.js';
 import { createScene, BALL_COLORS, H } from '/tree.js';
 import { buddy, say } from '/snowman.js';
+import { pic } from '/pics.js';
 import { sfx, toggleSound, soundOn } from '/sound.js';
 
 const orb = (n, small = false) => `<span class="orb${small ? ' small' : ''}" style="--c:${BALL_COLORS[n % BALL_COLORS.length]}" aria-hidden="true"></span>`;
@@ -148,7 +149,7 @@ function setupPage() {
     <div class="qcard">
       <p class="card-meta">Kendi cevabını seç</p>
       <h2>${esc(q.q)}</h2>
-      <div class="options">${q.options.map((o, c) => `<button class="opt ${d.answers[i] === c ? 'chosen' : ''}" data-c="${c}">${esc(o)}</button>`).join('')}</div>
+      <div class="options">${q.options.map((o, c) => `<button class="opt ${d.answers[i] === c ? 'chosen' : ''}" data-c="${c}">${pic(i, c)}<span>${esc(o)}</span></button>`).join('')}</div>
     </div></div>`;
   app.querySelector('#back').onclick = () => { d.step--; saveDraft(d); setupPage(); };
   const opts = app.querySelector('.options');
@@ -374,7 +375,7 @@ function playPage(tree) {
     $('#lvl').textContent = levelText(me);
     $('#q').textContent = q.q;
     $('#opts').className = 'options';
-    $('#opts').innerHTML = q.options.map((o, c) => `<button class="opt" data-c="${c}">${esc(o)}</button>`).join('');
+    $('#opts').innerHTML = q.options.map((o, c) => `<button class="opt" data-c="${c}">${pic(answered, c)}<span>${esc(o)}</span></button>`).join('');
     say(app.querySelector('.buddy'), answered === 0 ? `Sence ${owner} ne der?` : pick(ASK_LINES).replace('{o}', owner), 'idle');
   }
 
