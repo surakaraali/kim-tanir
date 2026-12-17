@@ -1,4 +1,5 @@
 import { QUESTIONS } from '../public/questions.js';
+import { notifyNewTree } from './notify.js';
 
 const level = (correct) => Math.floor(correct / 2); // 20 soru, 10 kat: her 2 doğru bir kat yukarı
 const MAX_BALLS = 300; // bir ağaçta en fazla top
@@ -22,17 +23,18 @@ async function readBody(request) {
 }
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(request);
     const origin = request.headers.get('Origin');
     if (request.method === 'POST' && origin && new URL(origin).host !== url.host) return fail('İzin yok', 403);
-    return api(request, env.DB, url.pathname);
+    return api(request, env, url.pathname, ctx);
   },
 };
 
-async function api(request, db, path) {
-  if (request.method === 'POST' && path === '/api/trees') return createTree(db, await readBody(request));
+async function api(request, env, path, ctx) {
+  const db = env.DB;
+  if (request.method === 'POST' && path === '/api/trees') return createTree(db, await readBody(request), (name, id) => ctx?.waitUntil(notifyNewTree(env, db, name, id)));
 
   const m = path.match(/^\/api\/trees\/([a-z0-9]{8})(\/balls|\/answer|\/stats)?$/);
   if (!m) return fail('Bulunamadı', 404);
@@ -49,7 +51,7 @@ async function api(request, db, path) {
   return answer(db, tree, token, body);
 }
 
-async function createTree(db, body) {
+async function createTree(db, body, onCreated) {
   const name = cleanName(body?.name);
   const answers = body?.answers;
   if (!name) return fail('Adını yaz');
@@ -60,6 +62,7 @@ async function createTree(db, body) {
   const ownerKey = crypto.randomUUID(); // yalnızca kuranın tarayıcısında durur, karşılaştırmayı açar
   await db.prepare('INSERT INTO trees (id, owner_name, answers, owner_key, created_at) VALUES (?, ?, ?, ?, ?)')
     .bind(id, name, JSON.stringify(answers), ownerKey, Date.now()).run();
+  onCreated?.(name, id);
   return json({ id, ownerKey }, 201);
 }
 
