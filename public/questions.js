@@ -1,6 +1,6 @@
 // 20 sabit soru, her biri iki şıklı: sayfa ve sunucu aynı listeyi kullanır (sunucu yalnızca şık sayısını denetler).
 export const QUESTIONS = [
-  ['Hangi mevsim?', ['Yaz', 'Kış']],
+  ['Hangi mevsimi severim?', ['Yaz', 'Kış']],
   ['Sabah ilk ne içerim?', ['Çay', 'Kahve']],
   ['Tatilde nereye giderim?', ['Deniz kenarı', 'Dağ evi']],
   ['Hangisini daha çok severim?', ['Kedi', 'Köpek']],
