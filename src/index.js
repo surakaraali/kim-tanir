@@ -81,7 +81,7 @@ async function treeView(db, tree, token) {
 async function addBall(db, tree, token, body) {
   const name = cleanName(body.name);
   if (!name) return fail('Adını yaz');
-  if (nameKey(name) === nameKey(tree.owner_name)) return fail('Bu ağaç zaten senin adında, başka bir isim yaz', 409);
+  if (nameKey(name) === nameKey(tree.owner_name)) return fail('Bu isim ağacın sahibinin, başka bir isim yaz', 409);
   const mine = await db.prepare('SELECT 1 AS x FROM balls WHERE tree_id = ? AND token = ?').bind(tree.id, token).first();
   if (!mine) {
     const count = await db.prepare('SELECT COUNT(*) AS n FROM balls WHERE tree_id = ?').bind(tree.id).first();

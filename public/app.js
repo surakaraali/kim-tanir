@@ -35,7 +35,12 @@ function toast(text, ms = 2600) {
 }
 
 async function api(method, path, body, headers = {}) {
-  const res = await fetch(path, { method, headers: { 'Content-Type': 'application/json', 'X-Token': token, ...headers }, body: body && JSON.stringify(body) });
+  let res;
+  try {
+    res = await fetch(path, { method, headers: { 'Content-Type': 'application/json', 'X-Token': token, ...headers }, body: body && JSON.stringify(body) });
+  } catch {
+    throw Object.assign(new Error('Bağlantı yok gibi, internetini kontrol edip tekrar dene'), { status: 0 });
+  }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw Object.assign(new Error(data.error || 'Bir şeyler ters gitti, tekrar dene.'), { status: res.status });
   return data;
@@ -231,8 +236,11 @@ async function treePage(id) {
   let tree;
   try {
     tree = await api('GET', `/api/trees/${id}`);
-  } catch {
-    app.innerHTML = '<h1 class="section">Bu ağaç bulunamadı</h1><p class="lead">Link eksik ya da yanlış olabilir</p><a class="button primary" href="/" data-go>Ana sayfaya dön</a>';
+  } catch (e) {
+    app.innerHTML = e.status === 404
+      ? '<h1 class="section">Bu ağaç bulunamadı</h1><p class="lead">Link eksik ya da yanlış olabilir</p><a class="button primary" href="/" data-go>Ana sayfaya dön</a>'
+      : `<h1 class="section">Ağaç açılamadı</h1><p class="lead">${esc(e.message)}</p><button class="primary" id="retry">Tekrar dene</button>`;
+    app.querySelector('#retry')?.addEventListener('click', () => treePage(id));
     return;
   }
   const isOwner = owned().some((t) => t.id === id);
@@ -250,6 +258,7 @@ async function treePage(id) {
   let head;
   let talk;
   let bottom;
+  let sceneCls = '';
   if (isOwner) {
     head = `<p class="eyebrow">${isNew ? 'Ağacın hazır' : 'Senin ağacın'}</p><h1>${owner}</h1>`;
     talk = buddy(tree.balls.length
@@ -268,11 +277,12 @@ async function treePage(id) {
     head = `${asks}${facts}`;
     talk = buddy(`<b>${owner}</b> seni yılbaşı ağacına çağırıyor. 20 soru var, her 2 doğruda topun bir dal yukarı çıkar.${tree.balls.length ? '' : ' İlk topu sen asacaksın.'}`, 'happy');
     const saved = localStorage.kimTanirName ?? '';
+    sceneCls = 'invite'; // katıl düğmesi ilk ekranda görünsün
     bottom = `<form id="join" class="join">${bauble(tree.balls.length, saved)}
       <label for="name">Topuna adını yaz</label><input id="name" type="text" maxlength="20" autocomplete="given-name" value="${esc(saved)}" required>
       <button class="primary">Topumu as, başla</button></form>`;
   }
-  app.innerHTML = `<div class="sky">${head}${sceneHtml()}</div>${talk}${bottom}<div id="stats"></div><div id="ranks">${ranks(tree.balls, tree.total)}</div>
+  app.innerHTML = `<div class="sky">${head}${sceneHtml(sceneCls)}</div>${sceneCls ? bottom + talk : talk + bottom}<div id="stats"></div><div id="ranks">${ranks(tree.balls, tree.total)}</div>
     <a class="button ghost" href="/" data-go>Kim Tanır? ana sayfa</a>`;
 
   let balls = tree.balls;
@@ -291,7 +301,7 @@ async function treePage(id) {
     share(id, isOwner
       ? 'Yılbaşı ağacımı kurdum. Beni ne kadar tanıyorsun? Bildikçe topun ağacın tepesine tırmansın.'
       : `${tree.ownerName} soruyor: Beni ne kadar tanıyorsun? Ben ${tree.you.correct}/${tree.total} bildim, ${you.level ? `ağacın ${you.level}. katına çıktım` : 'ağaca çıkamadım'}. Sen kaçıncı kata çıkabilirsin?`, e.currentTarget));
-  app.querySelector('#play')?.addEventListener('click', () => playPage(tree));
+  app.querySelector('#play')?.addEventListener('click', () => { history.pushState(null, '', location.pathname); playPage(tree); });
   app.querySelector('#join')?.addEventListener('submit', async (e) => {
     e.preventDefault();
     const name = app.querySelector('#name').value.trim();
@@ -302,6 +312,7 @@ async function treePage(id) {
       localStorage.kimTanirName = name;
       const joined = await api('POST', `/api/trees/${id}/balls`, { name });
       sfx.hang();
+      history.pushState(null, '', location.pathname); // telefonun geri tuşu oyundan ağaç sayfasına dönsün
       playPage(joined);
     } catch (err) {
       toast(err.message);
@@ -362,15 +373,18 @@ function playPage(tree) {
     </div>`;
   const $ = (s) => app.querySelector(s);
   const owner = esc(tree.ownerName);
+  const qcard = $('.qcard');
   const scene = mountScene(() => balls);
   scene.update(balls);
   const follow = (instant) => scene.focus(scene.position(me.n).y - 200, GAME_VIEW, instant);
   follow(true);
 
   function show() {
+    if (!app.contains(qcard)) return; // bu arada başka sayfaya geçildi
     if (answered >= tree.total) {
       sessionStorage.kimTanirFinished = tree.id;
-      return go(`/a/${tree.id}`);
+      history.replaceState(null, '', `/a/${tree.id}`); // oyunun geçmiş kaydı sonuçla yer değiştirir
+      return route();
     }
     const q = QUESTIONS[answered];
     $('#count').textContent = `Soru ${answered + 1} / ${tree.total}`;
