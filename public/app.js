@@ -41,17 +41,18 @@ async function api(method, path, body, headers = {}) {
   return data;
 }
 
-async function share(id, text) {
+async function share(id, text, btn) {
   const url = `${location.origin}/a/${id}`;
-  if (navigator.share) {
-    try { return await navigator.share({ title: 'Kim Tanır?', text, url }); } catch (e) { if (e.name === 'AbortError') return; }
-  }
   try {
     await navigator.clipboard.writeText(`${text} ${url}`);
-    toast('Link kopyalandı, istediğin yere yapıştır');
   } catch {
-    toast(url, 6000);
+    return toast(url, 6000); // pano kapalıysa (bazı uygulama içi tarayıcılar) link elle kopyalansın
   }
+  btn.dataset.label ??= btn.textContent; // iki hızlı tıklamada asıl yazı kaybolmasın
+  btn.textContent = 'Kopyalandı';
+  toast('Link kopyalandı, istediğin yere yapıştır');
+  clearTimeout(btn.t);
+  btn.t = setTimeout(() => (btn.textContent = btn.dataset.label), 2000);
 }
 
 function go(path) {
@@ -286,10 +287,10 @@ async function treePage(id) {
   const nameInput = app.querySelector('#join #name');
   nameInput?.addEventListener('input', () => (app.querySelector('.bauble b').textContent = initial(nameInput.value)));
 
-  app.querySelector('#share')?.addEventListener('click', () =>
+  app.querySelector('#share')?.addEventListener('click', (e) =>
     share(id, isOwner
       ? 'Yılbaşı ağacımı kurdum. Beni ne kadar tanıyorsun? Bildikçe topun ağacın tepesine tırmansın.'
-      : `${tree.ownerName} soruyor: Beni ne kadar tanıyorsun? Ben ${tree.you.correct}/${tree.total} bildim, ${you.level ? `ağacın ${you.level}. katına çıktım` : 'ağaca çıkamadım'}. Sen kaçıncı kata çıkabilirsin?`));
+      : `${tree.ownerName} soruyor: Beni ne kadar tanıyorsun? Ben ${tree.you.correct}/${tree.total} bildim, ${you.level ? `ağacın ${you.level}. katına çıktım` : 'ağaca çıkamadım'}. Sen kaçıncı kata çıkabilirsin?`, e.currentTarget));
   app.querySelector('#play')?.addEventListener('click', () => playPage(tree));
   app.querySelector('#join')?.addEventListener('submit', async (e) => {
     e.preventDefault();
