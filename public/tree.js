@@ -53,7 +53,7 @@ function tierPath(k) {
 }
 
 function drawSky(svg) {
-  el('rect', { x: -200, y: -300, width: W + 400, height: H + 500, fill: 'url(#sky)' }, svg);
+  el('rect', { x: -1200, y: -300, width: W + 2400, height: H + 500, fill: 'url(#sky)' }, svg);
   // Ay ve hafif ışığı.
   el('circle', { cx: 318, cy: 78, r: 46, fill: 'url(#moonGlow)' }, svg);
   el('circle', { cx: 318, cy: 78, r: 20, fill: '#fbf3dc' }, svg);
@@ -70,7 +70,7 @@ function drawSky(svg) {
 
 // Uzakta karlı tepeler, çam siluetleri ve pencereleri yanan küçük evler.
 function drawVillage(svg) {
-  el('path', { d: 'M-200 420 Q-40 360 80 392 T300 380 T600 396 V700 H-200 Z', fill: '#7f93b4' }, svg);
+  el('path', { d: 'M-1200 400 Q-600 380 -200 420 Q-40 360 80 392 T300 380 T600 396 Q1000 380 1600 410 V700 H-1200 Z', fill: '#7f93b4' }, svg);
   const pines = el('g', { fill: '#3f5574' }, svg);
   for (let i = 0; i < 14; i++) {
     const x = -10 + i * 31 + rand(i + 90) * 12;
@@ -78,7 +78,7 @@ function drawVillage(svg) {
     const base = 404 - Math.sin(i) * 6;
     el('path', { d: `M${x} ${base} l${h * 0.32} ${-h} l${h * 0.32} ${h} Z` }, pines);
   }
-  el('path', { d: 'M-200 448 Q-20 410 120 436 T380 428 T600 440 V700 H-200 Z', fill: '#b9c8dd' }, svg);
+  el('path', { d: 'M-1200 440 Q-600 420 -200 448 Q-20 410 120 436 T380 428 T600 440 Q1000 430 1600 446 V700 H-1200 Z', fill: '#b9c8dd' }, svg);
   for (const [x, y, roof, wall] of [[14, 420, '#8e3b33', '#d9c2a3'], [352, 414, '#3f5f7f', '#e3cfae'], [58, 432, '#6c4a3a', '#cdb48f']]) {
     const g = el('g', { class: 'house' }, svg);
     el('rect', { x, y, width: 30, height: 22, fill: wall }, g);
@@ -94,7 +94,7 @@ function drawVillage(svg) {
 }
 
 function drawGround(svg) {
-  el('path', { d: `M-200 532 Q40 512 200 530 T600 526 V800 H-200 Z`, fill: 'url(#snowGround)' }, svg);
+  el('path', { d: `M-1200 528 Q-500 516 -200 532 Q40 512 200 530 T600 526 Q1000 520 1600 530 V800 H-1200 Z`, fill: 'url(#snowGround)' }, svg);
   el('ellipse', { cx: 200, cy: GROUND - 4, rx: 120, ry: 12, fill: '#a9bad3', opacity: '.45' }, svg); // ağacın kardaki gölgesi
   // Kardaki parıltılar.
   const glints = el('g', { class: 'glints' }, svg);
@@ -104,10 +104,10 @@ function drawGround(svg) {
 function drawTree(svg) {
   const defs = el('defs', {}, svg);
   defs.innerHTML = `
-    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d1730"/><stop offset=".55" stop-color="#233a63"/><stop offset="1" stop-color="#5d76a3"/></linearGradient>
+    <linearGradient id="sky" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="${H}"><stop offset="0" stop-color="#0d1730"/><stop offset=".55" stop-color="#233a63"/><stop offset="1" stop-color="#5d76a3"/></linearGradient>
     <radialGradient id="moonGlow"><stop offset=".4" stop-color="#fff6da" stop-opacity=".35"/><stop offset="1" stop-color="#fff6da" stop-opacity="0"/></radialGradient>
     <linearGradient id="trail" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff"/></linearGradient>
-    <linearGradient id="snowGround" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6f9fc"/><stop offset="1" stop-color="#d3deeb"/></linearGradient>
+    <linearGradient id="snowGround" gradientUnits="userSpaceOnUse" x1="0" y1="512" x2="0" y2="${H}"><stop offset="0" stop-color="#ffffff"/><stop offset=".5" stop-color="#e4ebf4"/><stop offset="1" stop-color="#f4f7fb"/></linearGradient>
     <linearGradient id="needles" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#3f6b49"/><stop offset=".45" stop-color="#2c5137"/><stop offset="1" stop-color="#1b3625"/></linearGradient>
     <linearGradient id="trunk" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#6e4a30"/><stop offset="1" stop-color="#4a301e"/></linearGradient>
     <radialGradient id="bulbGlow"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>

@@ -1,33 +1,39 @@
-/* Kim Tanır? Akşam odası: koyu ceviz arayüz, renk ağaçta ve sonuçta. */
+/* Kim Tanır? Sayfa bir kış manzarası: üstte gece göğü ve ağaç, arayüz aşağıda karın üstüne yazılı. */
 :root {
-  --night: #1b1613;        /* sayfa */
-  --surface: #27201b;      /* liste satırı, girdi */
-  --hairline: rgba(241, 235, 227, .08);
-  --text: #f1ebe3;
-  --text-2: #c9bfb3;
-  --muted: #998e83;
-  --paper: #fffaf0;        /* soru kartı */
-  --ink: #24202a;
-  --ink-2: #6f6676;
-  --red: #b3352a;          /* tek vurgu: ana düğme */
-  --gold: #e2b65a;         /* yalnızca kendi topun ve kat sonucu */
-  --opt-a: #b3352a;
+  --night: #14213d;        /* gökyüzü, kar üstündeki yazı */
+  --sky: #0d1730;          /* sahnenin en üstü, başlık bandı */
+  --snow: #f4f7fb;         /* sayfa zemini */
+  --ice: #c9d6e6;          /* ayırıcılar, gölgeler */
+  --pine: #1f4d36;         /* ana düğme */
+  --red: #c8372d;          /* yanlış cevap ve şık rengi */
+  --gold: #f2c14e;         /* yalnızca senin topun ve katın */
+  --text: var(--night);
+  --text-2: #3f4f6b;
+  --muted: #6b7a90;
+  --paper: #ffffff;
+  --ink: var(--night);
+  --ink-2: #5b6a82;
+  --hairline: rgba(20, 33, 61, .12);
+  --opt-a: #c8372d;
   --opt-b: #2d4f8a;
+  --hand: "Shantell Sans", "Baloo 2", ui-rounded, system-ui, sans-serif;
   --ease: cubic-bezier(.22, 1, .36, 1);
   font-family: "Baloo 2", ui-rounded, system-ui, sans-serif;
   color: var(--text);
-  background: var(--night);
+  background: var(--snow);
   -webkit-tap-highlight-color: transparent;
 }
 * { box-sizing: border-box; }
-body { margin: 0; min-height: 100dvh; background: var(--night); }
+body { margin: 0; min-height: 100dvh; background: var(--snow); overflow-x: hidden; }
 main {
+  --top: max(1.5rem, env(safe-area-inset-top));
   max-width: 30rem; margin: 0 auto;
-  padding: max(1.5rem, env(safe-area-inset-top)) 1rem max(2rem, env(safe-area-inset-bottom));
+  padding: var(--top) 1rem max(2rem, env(safe-area-inset-bottom));
 }
 
-h1 { font-size: 2.5rem; line-height: 1.05; margin: 0 0 .5rem; font-weight: 600; letter-spacing: -.01em; }
-h2 { font-size: 1.5rem; line-height: 1.2; margin: 0 0 .75rem; font-weight: 600; }
+h1, h2, .big { font-family: var(--hand); font-weight: 700; letter-spacing: -.01em; }
+h1 { font-size: 2.25rem; line-height: 1.1; margin: 0 0 .5rem; }
+h2 { font-size: 1.375rem; line-height: 1.25; margin: 0 0 .75rem; }
 p { line-height: 1.5; margin: .5rem 0; }
 .lead { color: var(--text-2); font-size: 1.0625rem; margin: 0; }
 .muted { color: var(--muted); }
@@ -35,9 +41,18 @@ p { line-height: 1.5; margin: .5rem 0; }
 .loading { text-align: center; color: var(--muted); margin-top: 40dvh; }
 .section { margin-top: 2rem; }
 .section > h2 { margin-bottom: .25rem; }
-.note { color: var(--muted); margin: 0 0 1rem; font-size: .9375rem; }
+.note { color: var(--muted); margin: 0 0 .75rem; font-size: .9375rem; }
 
-/* Düğmeler: tek vurgu kırmızı ana düğme, gerisi sade */
+/* Gökyüzü bandı: başlık ve sahne kenardan kenara, alttaki karı sayfanın karına akar */
+.sky {
+  margin: calc(-1 * var(--top)) calc(50% - 50vw) 0; padding-top: var(--top); background: var(--sky); color: #fff;
+}
+.sky > :not(.scene) { max-width: 30rem; margin-inline: auto; padding-inline: 1rem; }
+.sky > :not(.scene):first-child { padding-right: 4rem; } /* ses düğmesinin altında kalmasın */
+.sky .eyebrow, .sky .facts { color: #c9d6ee; }
+.sky h1 { margin-bottom: .25rem; }
+
+/* Düğmeler */
 button, .button {
   font: inherit; font-weight: 600; font-size: 1.125rem; cursor: pointer; border: 0; border-radius: .75rem;
   padding: .75rem 1.25rem; min-height: 3rem; color: var(--ink); background: var(--paper);
@@ -45,24 +60,24 @@ button, .button {
   transition: transform 140ms var(--ease), opacity 140ms var(--ease), background-color 140ms var(--ease);
 }
 button:active, .button:active { transform: scale(.97); }
-.primary { background: var(--red); color: #fff; margin-top: 1rem; min-height: 3.5rem; box-shadow: inset 0 1px 0 rgba(255,255,255,.2); }
+.primary { background: var(--pine); color: #fff; margin-top: 1rem; min-height: 3.5rem; box-shadow: 0 3px 0 #133325; }
 .ghost { background: transparent; color: var(--muted); font-weight: 500; font-size: 1rem; min-height: 2.5rem; padding: .5rem; }
 .back { width: auto; justify-content: flex-start; padding: .5rem 0; }
 button:disabled { opacity: .5; cursor: default; }
-button:focus-visible, .button:focus-visible, input:focus-visible, .ball:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+button:focus-visible, .button:focus-visible, input:focus-visible, .ball:focus-visible, a:focus-visible { outline: 2px solid var(--night); outline-offset: 2px; }
+.sky button:focus-visible, .sound:focus-visible { outline-color: #fff; }
 
 input[type=text] {
   width: 100%; font: inherit; font-size: 1.125rem; padding: .75rem 1rem; min-height: 3rem; border: 0; border-radius: .75rem;
-  background: var(--surface); color: var(--text); box-shadow: inset 0 0 0 1px var(--hairline);
+  background: var(--paper); color: var(--text); box-shadow: inset 0 0 0 1.5px var(--ice);
 }
 input::placeholder { color: var(--muted); }
 label { display: block; font-weight: 500; color: var(--text-2); margin: 1.5rem 0 .5rem; }
 
 /* Ağaç sahnesi: renk ve hareket burada yaşar */
-.scene { position: relative; border-radius: 1.5rem; overflow: hidden; margin: 1.5rem 0 0; background: #0d1730; }
-.scene svg { display: block; width: 100%; height: auto; max-height: 64dvh; touch-action: manipulation; }
-.scene.game { margin: .75rem 0; }
-.scene.game svg { height: 40dvh; max-height: none; }
+.scene { position: relative; overflow: hidden; margin-top: .75rem; background: var(--sky); }
+.scene svg { display: block; width: 100%; height: min(54dvh, 150vw); overflow: visible; touch-action: manipulation; }
+.scene.game svg { height: 44dvh; }
 .scene .tier-num { fill: rgba(255, 255, 255, .55); font-size: 11px; font-weight: 600; font-family: inherit; }
 
 /* Topun dala tırmanışı oyunun asıl anı, bu yüzden yaylanması bilerek bırakıldı. */
@@ -96,7 +111,7 @@ label { display: block; font-weight: 500; color: var(--text-2); margin: 1.5rem 0
 .progress span { display: block; height: 100%; background: var(--text); transition: transform 300ms var(--ease); transform-origin: left; }
 
 /* Soru kartı ve iki şık */
-.qcard { background: var(--paper); color: var(--ink); border-radius: 1.75rem; padding: 1.25rem 1rem 1rem; }
+.qcard { background: var(--paper); color: var(--ink); border-radius: 1.5rem; padding: 1.25rem 1rem 1rem; box-shadow: inset 0 0 0 1.5px var(--ice), 0 4px 0 var(--ice); }
 .qcard h2 { margin: 0 .25rem; }
 .card-meta { color: var(--ink-2); margin: 0 .25rem .25rem; }
 .options { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; margin-top: 1rem; position: relative; }
@@ -129,53 +144,54 @@ label { display: block; font-weight: 500; color: var(--text-2); margin: 1.5rem 0
 @keyframes nope { 25%, 75% { translate: -4px 0; } 50% { translate: 4px 0; } }
 
 /* Oyun */
-.hud { display: flex; align-items: baseline; padding-right: 3.25rem; font-variant-numeric: tabular-nums; }
-.hud .count { color: var(--muted); font-weight: 500; }
+.hud { display: flex; align-items: baseline; font-variant-numeric: tabular-nums; }
+.hud .count { color: #c9d6ee; font-weight: 500; }
 .hud .lvl { color: var(--gold); font-weight: 600; font-size: 1.25rem; display: inline-block; }
 .hud .lvl.bump { animation: bump 300ms var(--ease); }
 @keyframes bump { 50% { transform: scale(1.1); } }
 
 /* Sonuç */
-.big { font-size: 4rem; line-height: 1; font-weight: 600; color: var(--gold); margin: .25rem 0 .5rem; font-variant-numeric: tabular-nums; }
+.big { font-size: 4rem; line-height: 1; color: var(--gold); margin: .25rem 0 0; font-variant-numeric: tabular-nums; }
 
 /* Sıralama */
-.ranks { list-style: none; padding: 0; margin: .75rem 0 0; display: grid; gap: .5rem; }
-.ranks li { display: flex; align-items: center; gap: .75rem; background: var(--surface); border-radius: .75rem; padding: 0 1rem; min-height: 3rem; font-weight: 500; }
-.ranks li.you { box-shadow: inset 0 0 0 1px rgba(242, 193, 78, .6); }
+.ranks { list-style: none; padding: 0; margin: .5rem 0 0; }
+.ranks li { display: flex; align-items: center; gap: .75rem; border-bottom: 1px solid var(--hairline); min-height: 3rem; font-weight: 500; }
+.ranks li.you .name { font-weight: 700; }
 .ranks .orb { margin-top: .125rem; }
 .ranks .name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ranks .lvl { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
+.ranks .lvl { color: var(--text); font-weight: 700; font-variant-numeric: tabular-nums; }
 .ranks .lvl.playing { color: var(--muted); font-weight: 500; }
 
 /* Soru soru karşılaştırma */
-.stats { list-style: none; padding: 0; margin: 0; display: grid; gap: .5rem; }
-.stats li { background: var(--surface); border-radius: .75rem; padding: .75rem 1rem; }
+.stats { list-style: none; padding: 0; margin: 0; }
+.stats li { border-bottom: 1px solid var(--hairline); padding: .75rem 0; }
 .stats .sq { font-weight: 600; margin: 0 0 .5rem; }
 .poll { display: grid; grid-template-columns: minmax(0, 1.7fr) 1fr 2.5rem; align-items: center; gap: .5rem; margin: .25rem 0; color: var(--muted); }
-.pb { height: .5rem; background: var(--hairline); border-radius: .25rem; overflow: hidden; }
-.pb span { display: block; height: 100%; background: var(--muted); opacity: .5; border-radius: inherit; }
+.pb { height: .5rem; background: #e3eaf3; border-radius: .25rem; overflow: hidden; }
+.pb span { display: block; height: 100%; background: #9fb0c6; border-radius: inherit; }
 .poll.right { color: var(--text); font-weight: 500; }
-.poll.right .pb span { background: var(--text); opacity: 1; }
+.poll.right .pb span { background: var(--night); }
 .pp { text-align: right; font-variant-numeric: tabular-nums; }
 .stats .sn { margin: .25rem 0 0; color: var(--muted); font-size: .875rem; }
 
-.owned { display: grid; gap: .5rem; margin-top: 2rem; }
-.owned p { margin: 0; }
-.owned a { color: var(--text); background: var(--surface); border-radius: .75rem; padding: .75rem 1rem; text-decoration: none; font-weight: 500; }
+.owned { margin-top: 2rem; }
+.owned p { margin: 0 0 .25rem; }
+.owned a { display: flex; justify-content: space-between; align-items: center; min-height: 3rem; border-bottom: 1px solid var(--hairline); color: var(--text); text-decoration: none; font-weight: 600; }
+.owned a span { color: var(--pine); font-weight: 500; }
 
 /* Kartopu ve konuşma balonu */
 .buddy { display: flex; align-items: flex-end; gap: .5rem; margin: 1rem 0 0; }
 .buddy .sm { flex: none; width: 5.5rem; height: auto; overflow: visible; animation: bob 3.2s ease-in-out infinite; transform-origin: 50% 100%; }
 .buddy .bubble {
   position: relative; flex: 1; background: var(--paper); color: var(--ink); border-radius: 1rem; padding: .75rem 1rem;
-  margin-bottom: 2.5rem; font-weight: 500; line-height: 1.4; box-shadow: 0 4px 0 rgba(0,0,0,.18);
+  margin-bottom: 2.5rem; font-family: var(--hand); font-weight: 500; line-height: 1.45; box-shadow: inset 0 0 0 1.5px var(--ice), 0 3px 0 var(--ice);
 }
 .buddy .bubble::before { /* balonun kuyruğu kardan adama bakar */
-  content: ""; position: absolute; left: -.5rem; bottom: .75rem; width: 1rem; height: 1rem; background: var(--paper);
-  clip-path: polygon(100% 0, 0 60%, 100% 100%);
+  content: ""; position: absolute; left: -.55rem; bottom: .75rem; width: 1rem; height: 1rem; background: var(--paper);
+  clip-path: polygon(100% 0, 0 60%, 100% 100%); filter: drop-shadow(-1.5px 0 0 var(--ice));
 }
 .buddy .bubble p { margin: 0; }
-.buddy .bubble b { color: var(--red); font-weight: 600; }
+.buddy .bubble b { font-weight: 700; }
 .buddy.small { margin: .5rem 0; }
 .setup .buddy.small { margin-top: auto; }
 .buddy.small .sm { width: 3.75rem; }
@@ -229,11 +245,10 @@ label { display: block; font-weight: 500; color: var(--text-2); margin: 1.5rem 0
 @keyframes wave { from { transform: rotate(-14deg); } to { transform: rotate(16deg); } }
 
 /* Davet: büyük cam top ve ad */
-.invite { margin-top: 1.5rem; }
-.facts { color: var(--text-2); font-weight: 500; margin: 0; }
-.join { background: var(--surface); border-radius: 1.5rem; padding: 0 1rem 1rem; margin-top: 1.5rem; box-shadow: inset 0 0 0 1px var(--hairline); }
+.facts { font-weight: 500; margin: 0; }
+.join { margin-top: 1rem; }
 .join label { margin-top: .75rem; text-align: center; }
-.join input { text-align: center; background: var(--night); }
+.join input { text-align: center; }
 .bauble { position: relative; width: 7rem; margin: 0 auto; padding-top: 2.5rem; transform-origin: 50% 0; animation: swing 3.6s ease-in-out infinite; }
 .bauble::before { content: ""; position: absolute; left: 50%; top: 0; width: 1px; height: 2.25rem; background: #c9b37a; }
 .bauble::after { content: ""; position: absolute; left: 50%; top: 1.875rem; translate: -50% 0; width: 1.5rem; height: 1rem; border-radius: .25rem; background: linear-gradient(90deg, #b89a55, #e8d49a 45%, #a3874a); }
@@ -247,21 +262,21 @@ label { display: block; font-weight: 500; color: var(--text-2); margin: 1.5rem 0
 /* Ses düğmesi */
 .sound {
   position: absolute; top: max(.75rem, env(safe-area-inset-top)); right: max(.75rem, calc(50vw - 15rem + .75rem)); z-index: 6; width: 2.75rem; min-height: 2.75rem; height: 2.75rem;
-  padding: 0; border-radius: 50%; background: rgba(39, 32, 27, .85); color: var(--text-2); box-shadow: inset 0 0 0 1px var(--hairline);
+  padding: 0; border-radius: 50%; background: rgba(20, 33, 61, .72); color: #fff; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .2);
 }
 .sound svg { width: 1.25rem; height: 1.25rem; }
 .sound .mute, .sound.off .wave { display: none; }
 .sound.off .mute { display: inline; }
 
 /* Sayfanın üstündeki öğeler ses düğmesinin altında kalmasın */
-main > .buddy:first-child .bubble, .step { margin-right: 3.25rem; }
+.step { margin-right: 3.25rem; }
 .hud .orb { margin: 0 .5rem 0 0; align-self: center; }
 .hud .count { flex: 1; }
 
 #toast {
   position: fixed; left: 50%; bottom: max(1.5rem, env(safe-area-inset-bottom)); translate: -50% 0; z-index: 5; margin: 0;
-  background: var(--paper); color: var(--ink); padding: .5rem 1rem; border-radius: .75rem; font-weight: 500; max-width: 90vw;
-  box-shadow: 0 8px 24px rgba(0,0,0,.3);
+  background: var(--night); color: #fff; padding: .5rem 1rem; border-radius: .75rem; font-weight: 500; max-width: 90vw;
+  box-shadow: 0 8px 24px rgba(20,33,61,.3);
 }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 

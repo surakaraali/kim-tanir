@@ -80,7 +80,7 @@ function mountScene(getBalls) {
   return createScene(app.querySelector('.scene svg'), {
     onTap: (n) => {
       const b = getBalls().find((x) => x.n === n);
-      if (b) toast(`${b.name} · ${b.level ? `${b.level}. kat` : 'henüz ağaca çıkamadı'}`);
+      if (b) toast(`${b.name}: ${b.level ? `${b.level}. kat` : 'henüz ağaca çıkamadı'}`);
     },
   });
 }
@@ -90,11 +90,10 @@ function mountScene(getBalls) {
 function homePage() {
   const mine = owned();
   app.innerHTML = `
-    <h1>Kim Tanır?</h1>
+    <div class="sky"><h1>Kim Tanır?</h1>${sceneHtml()}</div>
     ${buddy('Selam, ben Kartopu. Sen 20 soruyu kendin için cevapla, linki arkadaşlarına at. Seni bildikçe topları ağacın tepesine tırmanır.')}
-    ${sceneHtml()}
     <a class="button primary" href="/kur" data-go>Ağacımı kur</a>
-    ${mine.length ? `<div class="owned"><p class="muted">Kurduğun ağaçlar</p>${mine.map((t) => `<a href="/a/${t.id}" data-go>${esc(t.name)} · ağacı gör →</a>`).join('')}</div>` : ''}`;
+    ${mine.length ? `<div class="owned"><p class="muted">Kurduğun ağaçlar</p>${mine.map((t) => `<a href="/a/${t.id}" data-go>${esc(t.name)}<span>Ağacı aç</span></a>`).join('')}</div>` : ''}`;
   // Tanıtım: toplar sırayla dallarına tırmanır, süzülen topu da çocuklar 8. kata asar.
   const levels = [10, 7, 3, 5, 0, 6, 2, 9, 4];
   const demo = ['Ahmet', 'Selin', 'Can', 'Zeynep', 'Mert', 'Ece', 'Ada', 'Kerem', 'Lale'].map((name, n) => ({ n, name, level: 0 }));
@@ -190,7 +189,7 @@ function ranks(balls, total) {
     <li class="${b.you ? 'you' : ''}">
       ${orb(b.n)}
       <span class="name">${esc(b.name)}${b.you ? ' (sen)' : ''}</span>
-      <span class="lvl ${b.done ? '' : 'playing'}">${b.done ? levelText(b) : `${b.answered}/${total} · ${levelText(b)}`}</span>
+      <span class="lvl ${b.done ? '' : 'playing'}">${b.done ? levelText(b) : `${b.answered}/${total} soru, ${levelText(b)}`}</span>
     </li>`).join('')}</ol></section>`;
 }
 
@@ -214,7 +213,7 @@ function statsHtml(data, ownerName, isOwner, yourN) {
   }).join('');
   return `<section class="section">
     <h2>${isOwner ? 'Seni en az tanıdıkları sorular' : 'Herkes ne dedi?'}</h2>
-    <p class="note">${isOwner ? '✓ senin cevabın' : `✓ ${esc(ownerName)} böyle cevapladı, ${orb(yourN, true)} senin seçimin`} · en çok yanılınan sorular en üstte</p>
+    <p class="note">En çok yanılınan sorular en üstte. ${isOwner ? '✓ işaretli olan senin cevabın.' : `✓ ${esc(ownerName)} böyle cevapladı, ${orb(yourN, true)} senin seçimin.`}</p>
     <ol class="stats">${items}</ol>
     ${rows.length > 5 ? '<button class="ghost" id="more">Tüm soruları göster</button>' : ''}</section>`;
 }
@@ -244,32 +243,35 @@ async function treePage(id) {
   const owner = esc(tree.ownerName);
   const asks = `<p class="eyebrow">${owner} soruyor</p><h1>Beni ne kadar tanıyorsun?</h1>`;
   const leader = tree.balls.filter((b) => b.level > 0).sort((a, b) => b.level - a.level || a.n - b.n)[0];
-  const facts = tree.balls.length ? `<p class="facts">Ağaçta ${tree.balls.length} top${leader ? ` · Tepede: ${esc(leader.name)}, ${leader.level}. kat` : ''}</p>` : '';
+  const facts = tree.balls.length ? `<p class="facts">Ağaçta ${tree.balls.length} top var${leader ? `, tepeye en yakın ${esc(leader.name)} (${leader.level}. kat)` : ''}</p>` : '';
 
-  let top;
+  // head: gökyüzü bandındaki başlık; talk: Kartopu'nun söylediği; bottom: karın üstündeki eylem.
+  let head;
+  let talk;
   let bottom;
   if (isOwner) {
-    top = `<p class="eyebrow">${isNew ? 'Ağacın hazır' : 'Senin ağacın'}</p><h1>${owner}</h1>
-      ${buddy(tree.balls.length
-        ? `${tree.balls.length} arkadaşın topunu astı.${leader ? ` Şu an tepeye en yakın ${esc(leader.name)}.` : ''}`
-        : 'Ağacın hazır ama henüz boş. Linki gönder, ilk topu arkadaşların assın.', tree.balls.length ? 'happy' : 'idle')}`;
+    head = `<p class="eyebrow">${isNew ? 'Ağacın hazır' : 'Senin ağacın'}</p><h1>${owner}</h1>`;
+    talk = buddy(tree.balls.length
+      ? `${tree.balls.length} arkadaşın topunu astı.${leader ? ` Şu an tepeye en yakın ${esc(leader.name)}.` : ''}`
+      : 'Ağacın hazır ama henüz boş. Linki gönder, ilk topu arkadaşların assın.', tree.balls.length ? 'happy' : 'idle');
     bottom = '<button class="primary" id="share">Linki arkadaşlarına gönder</button>';
   } else if (you?.done) {
-    top = `<p class="eyebrow">${owner} hakkındaki sonucun</p><p class="big">${levelText(you)}</p>
-      ${buddy(`${tree.you.correct}/${tree.total} doğru. ${verdict(you.level)}`, you.level >= 7 ? 'wow' : you.level >= 4 ? 'happy' : 'sad')}`;
+    head = `<p class="eyebrow">${owner} hakkındaki sonucun</p><p class="big">${levelText(you)}</p>`;
+    talk = buddy(`${tree.you.correct}/${tree.total} doğru. ${verdict(you.level)}`, you.level >= 7 ? 'wow' : you.level >= 4 ? 'happy' : 'sad');
     bottom = '<button class="primary" id="share">Sonucumu paylaş</button><a class="button ghost" href="/kur" data-go>Sen de kendi ağacını kur</a>';
   } else if (you) {
-    top = `${asks}${buddy(`${you.answered}/${tree.total} soru cevapladın, topun ${you.level ? `${you.level}. katta` : 'henüz yerde'}. Kaldığın yerden devam edelim mi?`)}`;
+    head = asks;
+    talk = buddy(`${you.answered}/${tree.total} soru cevapladın, topun ${you.level ? `${you.level}. katta` : 'henüz yerde'}. Kaldığın yerden devam edelim mi?`);
     bottom = '<button class="primary" id="play">Kaldığın yerden devam et</button>';
   } else {
-    top = `${buddy(`<b>${owner}</b> seni yılbaşı ağacına çağırıyor. 20 soru var, her 2 doğruda topun bir dal yukarı çıkar.${tree.balls.length ? '' : ' İlk topu sen asacaksın.'}`, 'happy')}
-      <h1 class="invite">Beni ne kadar tanıyorsun?</h1>${facts}`;
+    head = `${asks}${facts}`;
+    talk = buddy(`<b>${owner}</b> seni yılbaşı ağacına çağırıyor. 20 soru var, her 2 doğruda topun bir dal yukarı çıkar.${tree.balls.length ? '' : ' İlk topu sen asacaksın.'}`, 'happy');
     const saved = localStorage.kimTanirName ?? '';
     bottom = `<form id="join" class="join">${bauble(tree.balls.length, saved)}
       <label for="name">Topuna adını yaz</label><input id="name" type="text" maxlength="20" autocomplete="given-name" value="${esc(saved)}" required>
       <button class="primary">Topumu as, başla</button></form>`;
   }
-  app.innerHTML = `${top}${sceneHtml()}${bottom}<div id="stats"></div><div id="ranks">${ranks(tree.balls, tree.total)}</div>
+  app.innerHTML = `<div class="sky">${head}${sceneHtml()}</div>${talk}${bottom}<div id="stats"></div><div id="ranks">${ranks(tree.balls, tree.total)}</div>
     <a class="button ghost" href="/" data-go>Kim Tanır? ana sayfa</a>`;
 
   let balls = tree.balls;
@@ -351,8 +353,7 @@ function playPage(tree) {
   const me = balls.find((b) => b.you);
   let answered = tree.you.answered;
   app.innerHTML = `
-    <div class="hud">${orb(me.n)}<span class="count" id="count"></span><span class="lvl" id="lvl"></span></div>
-    ${sceneHtml('game')}
+    <div class="sky"><div class="hud">${orb(me.n)}<span class="count" id="count"></span><span class="lvl" id="lvl"></span></div>${sceneHtml('game')}</div>
     ${buddy('', 'idle', 'small')}
     <div class="qcard">
       <h2 id="q"></h2>
