@@ -9,16 +9,8 @@ const b64 = (s) => {
 };
 const trTime = (ms) => new Date(ms).toLocaleString('tr-TR', { timeZone: 'Europe/Istanbul', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
 
-export function batchMail({ from, to, trees, total, now = new Date() }) {
-  const subject = `Kim Tanır?: ${trees.length} yeni ağaç (${trees.map((t) => t.name).join(', ')})`;
-  const text = [
-    `${trees.length} kişi ağacını kurdu:`,
-    '',
-    ...trees.map((t) => `• ${t.name} (${trTime(t.created_at)})\n  https://kimtanir.surakaraali.dev/a/${t.id}`),
-    '',
-    `Şu ana kadar kurulan ağaç: ${total}`,
-    '',
-  ].join('\n');
+// Ham e-posta (MIME): Türkçe karakterler bozulmasın diye başlık ve gövde UTF-8 + base64.
+export function mime({ from, to, subject, text, now = new Date() }) {
   return [
     `From: =?UTF-8?B?${b64('Kim Tanır?')}?= <${from}>`,
     `To: ${to}`,
@@ -32,6 +24,24 @@ export function batchMail({ from, to, trees, total, now = new Date() }) {
     b64(text).replace(/.{1,76}/g, '$&\r\n').trimEnd(),
     '',
   ].join('\r\n');
+}
+
+export async function sendMail(env, raw) {
+  const { EmailMessage } = await import('cloudflare:email'); // yalnızca Workers'ta var
+  await env.MAILER.send(new EmailMessage(env.NOTIFY_FROM, env.NOTIFY_TO, raw));
+}
+
+export function batchMail({ from, to, trees, total, now = new Date() }) {
+  const subject = `Kim Tanır?: ${trees.length} yeni ağaç (${trees.map((t) => t.name).join(', ')})`;
+  const text = [
+    `${trees.length} kişi ağacını kurdu:`,
+    '',
+    ...trees.map((t) => `• ${t.name} (${trTime(t.created_at)})\n  https://kimtanir.surakaraali.dev/a/${t.id}`),
+    '',
+    `Şu ana kadar kurulan ağaç: ${total}`,
+    '',
+  ].join('\n');
+  return mime({ from, to, subject, text, now });
 }
 
 // Son mailden beri 5 ağaç biriktiyse o 5'i işaretleyip döndürür. İşaretçi "eski değer hâlâ buysa" koşuluyla
@@ -54,8 +64,7 @@ export async function notifyNewTree(env, db) {
   if (!batch) return;
   try {
     const { n } = await db.prepare('SELECT COUNT(*) AS n FROM trees').first();
-    const { EmailMessage } = await import('cloudflare:email'); // yalnızca Workers'ta var
-    await env.MAILER.send(new EmailMessage(env.NOTIFY_FROM, env.NOTIFY_TO, batchMail({ from: env.NOTIFY_FROM, to: env.NOTIFY_TO, trees: batch.trees, total: n })));
+    await sendMail(env, batchMail({ from: env.NOTIFY_FROM, to: env.NOTIFY_TO, trees: batch.trees, total: n }));
   } catch (e) {
     console.error('toplu ağaç maili gitmedi', e);
     await db.prepare("UPDATE meta SET value = ? WHERE key = 'notified_tree' AND value = ?").bind(batch.from, batch.last).run();

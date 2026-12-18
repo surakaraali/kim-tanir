@@ -1,5 +1,6 @@
 import { QUESTIONS } from '../public/questions.js';
 import { notifyNewTree } from './notify.js';
+import { checkUsage } from './usage.js';
 
 const level = (correct) => Math.floor(correct / 2); // 20 soru, 10 kat: her 2 doğru bir kat yukarı
 const MAX_BALLS = 300; // bir ağaçta en fazla top
@@ -32,6 +33,10 @@ export default {
     const limiter = request.method === 'POST' && (url.pathname === '/api/trees' ? env.TREE_LIMIT : url.pathname.endsWith('/balls') ? env.JOIN_LIMIT : null);
     if (limiter && !(await limiter.limit({ key: request.headers.get('CF-Connecting-IP') ?? '' })).success) return fail('Biraz yavaşla, bir dakika sonra tekrar dene', 429);
     return api(request, env, url.pathname, ctx);
+  },
+  // Saatlik: Cloudflare'ın günlük sınırlarına yaklaşılırsa site sahibine mail (src/usage.js).
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(checkUsage(env));
   },
 };
 
