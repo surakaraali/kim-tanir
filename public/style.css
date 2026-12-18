@@ -45,9 +45,9 @@ p { line-height: 1.5; margin: .5rem 0; }
 
 /* Gökyüzü bandı: başlık ve sahne kenardan kenara, alttaki karı sayfanın karına akar */
 .sky {
-  margin: calc(-1 * var(--top)) calc(50% - 50vw) 0; padding-top: var(--top); background: var(--sky); color: #fff;
+  position: relative; margin: calc(-1 * var(--top)) calc(50% - 50vw) 0; padding-top: var(--top); background: var(--sky); color: #fff;
 }
-.sky > :not(.scene) { max-width: 30rem; margin-inline: auto; padding-inline: 1rem; }
+.sky > :not(.scene, .flurry) { max-width: 30rem; margin-inline: auto; padding-inline: 1rem; }
 .sky > :not(.scene):first-child { padding-right: 4rem; } /* ses düğmesinin altında kalmasın */
 .sky .eyebrow, .sky .facts { color: #c9d6ee; }
 .sky h1 { margin-bottom: .25rem; }
@@ -283,8 +283,20 @@ label { display: block; font-weight: 500; color: var(--text-2); margin: 1.5rem 0
 }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
+/* Gökyüzü boyunca yağan kar. Her tane gökyüzü yüksekliğinde bir sütunun dibinde durur;
+   sütun -100%'den 0'a kayınca tane tepeden kar zeminine iner ve orada erir. */
+.flurry { position: absolute; inset: 0; z-index: 1; pointer-events: none; overflow: hidden; }
+.flurry i { position: absolute; top: 0; left: var(--l); height: 100%; width: var(--s); opacity: var(--o); animation: flurry var(--t) linear var(--d) infinite; }
+.flurry i::after { content: ""; position: absolute; bottom: 0; width: var(--s); height: var(--s); border-radius: 50%; background: #fff; }
+@keyframes flurry {
+  from { transform: translate(0, -100%); }
+  90% { opacity: var(--o); }
+  to { transform: translate(var(--x), 0); opacity: 0; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
+  .flurry { display: none; }
 }
 
 /* Gizlilik sayfası ve alt bağlantı */

@@ -79,6 +79,11 @@ function route() {
   homePage();
 }
 
+// Gökyüzü boyunca, başlıktan kar zeminine kadar yağan kar: 40 tane, her biri farklı boy, hız ve rüzgârla.
+const flurry = `<div class="flurry" aria-hidden="true">${Array.from({ length: 40 }, () => {
+  const r = Math.random;
+  return `<i style="--l:${(r() * 100).toFixed(1)}%;--s:${(2 + r() * 3).toFixed(1)}px;--o:${(0.7 + r() * 0.3).toFixed(2)};--t:${(7 + r() * 7).toFixed(1)}s;--d:${(-r() * 14).toFixed(1)}s;--x:${((r() - 0.5) * 80).toFixed(0)}px"></i>`;
+}).join('')}</div>`;
 const sceneHtml = (cls = '') => `<div class="scene ${cls}"><svg role="img" aria-label="Yılbaşı ağacı"></svg></div>`;
 const levelText = (b) => (b.level ? `${b.level}. kat` : 'Yerde');
 
@@ -96,7 +101,7 @@ function mountScene(getBalls) {
 function homePage() {
   const mine = owned();
   app.innerHTML = `
-    <div class="sky"><h1>Kim Tanır?</h1>${sceneHtml()}</div>
+    <div class="sky"><h1>Kim Tanır?</h1>${sceneHtml()}${flurry}</div>
     ${buddy('Selam, ben Kartopu. Sen 20 soruyu kendin için cevapla, linki arkadaşlarına at. Seni bildikçe topları ağacın tepesine tırmanır.')}
     <a class="button primary" href="/kur" data-go>Ağacımı kur</a>
     ${mine.length ? `<div class="owned"><p class="muted">Kurduğun ağaçlar</p>${mine.map((t) => `<a href="/a/${t.id}" data-go>${esc(t.name)}<span>Ağacı aç</span></a>`).join('')}</div>` : ''}
@@ -283,7 +288,7 @@ async function treePage(id) {
       <label for="name">Topuna adını yaz</label><input id="name" type="text" maxlength="20" autocomplete="given-name" value="${esc(saved)}" required>
       <button class="primary">Topumu as, başla</button></form>`;
   }
-  app.innerHTML = `<div class="sky">${head}${sceneHtml(sceneCls)}</div>${sceneCls ? bottom + talk : talk + bottom}<div id="stats"></div><div id="ranks">${ranks(tree.balls, tree.total)}</div>
+  app.innerHTML = `<div class="sky">${head}${sceneHtml(sceneCls)}${flurry}</div>${sceneCls ? bottom + talk : talk + bottom}<div id="stats"></div><div id="ranks">${ranks(tree.balls, tree.total)}</div>
     <a class="button ghost" href="/" data-go>Kim Tanır? ana sayfa</a><p class="foot"><a href="/gizlilik">Gizlilik</a></p>`;
 
   let balls = tree.balls;
@@ -366,7 +371,7 @@ function playPage(tree) {
   const me = balls.find((b) => b.you);
   let answered = tree.you.answered;
   app.innerHTML = `
-    <div class="sky"><div class="hud">${orb(me.n)}<span class="count" id="count"></span><span class="lvl" id="lvl"></span></div>${sceneHtml('game')}</div>
+    <div class="sky"><div class="hud">${orb(me.n)}<span class="count" id="count"></span><span class="lvl" id="lvl"></span></div>${sceneHtml('game')}${flurry}</div>
     ${buddy('', 'idle', 'small')}
     <div class="qcard">
       <h2 id="q"></h2>
