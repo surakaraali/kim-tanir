@@ -24,5 +24,10 @@
   "observability": { "enabled": true },
   // Yeni ağaç maili: alıcı (NOTIFY_TO) depoda görünmesin diye `wrangler secret` ile ayarlı.
   "send_email": [{ "name": "MAILER" }],
+  // Aynı internet adresinden dakikada en fazla 5 ağaç ve 20 yeni top (mobil operatörlerde birçok kişi aynı adresi paylaşır).
+  "ratelimits": [
+    { "name": "TREE_LIMIT", "namespace_id": "1001", "simple": { "limit": 5, "period": 60 } },
+    { "name": "JOIN_LIMIT", "namespace_id": "1002", "simple": { "limit": 20, "period": 60 } }
+  ],
   "vars": { "NOTIFY_FROM": "kimtanir@surakaraali.dev" }
 }

@@ -1,15 +1,36 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { treeMail } from '../src/notify.js';
+import { batchMail, takeBatch, BATCH } from '../src/notify.js';
+import { env } from './fake-d1.js';
 
-test('yeni ağaç maili Türkçe konu ve ağaç linki taşır', () => {
-  const raw = treeMail({ from: 'kimtanir@x.dev', to: 'ben@x.dev', name: 'Şura', id: 'abcd2345', total: 7, now: new Date('2026-12-17T19:30:00Z') });
+const decode = (raw) => {
   const [head, body] = raw.split('\r\n\r\n');
-  const subject = Buffer.from(head.match(/Subject: =\?UTF-8\?B\?(.+)\?=/)[1], 'base64').toString();
-  const text = Buffer.from(body.replace(/\r\n/g, ''), 'base64').toString();
-  assert.equal(subject, 'Kim Tanır?: Şura ağacını kurdu');
-  assert.match(text, /Şura yeni bir ağaç kurdu \(17 Aralık 22:30\)/);
-  assert.match(text, /https:\/\/kimtanir\.surakaraali\.dev\/a\/abcd2345/);
-  assert.match(text, /kurulan ağaç: 7/);
+  return {
+    subject: Buffer.from(head.match(/Subject: =\?UTF-8\?B\?(.+)\?=/)[1], 'base64').toString(),
+    text: Buffer.from(body.replace(/\r\n/g, ''), 'base64').toString(),
+  };
+};
+
+test('toplu mail isimleri ve linkleri taşır', () => {
+  const trees = ['Şura', 'Ece', 'Mert', 'Can', 'Su'].map((name, i) => ({ id: `abcd234${i}`, name, created_at: Date.parse('2026-12-17T19:30:00Z') }));
+  const raw = batchMail({ from: 'kimtanir@x.dev', to: 'ben@x.dev', trees, total: 130 });
+  const { subject, text } = decode(raw);
+  assert.equal(subject, 'Kim Tanır?: 5 yeni ağaç (Şura, Ece, Mert, Can, Su)');
+  assert.match(text, /^5 kişi ağacını kurdu:/);
+  assert.match(text, /• Ece \(17 Aralık 22:30\)\n {2}https:\/\/kimtanir\.surakaraali\.dev\/a\/abcd2341/);
+  assert.match(text, /kurulan ağaç: 130/);
   assert.ok(raw.split('\r\n').every((l) => l.length <= 998));
+});
+
+test('her 5 ağaçta bir grup çıkar, aynı grup iki kez alınmaz', async () => {
+  const e = env();
+  const add = (i) => e.sql.prepare('INSERT INTO trees (id, owner_name, answers, created_at) VALUES (?, ?, ?, ?)').run(`t000000${i}`, `Kişi ${i}`, '[]', i);
+  for (let i = 0; i < BATCH - 1; i++) add(i);
+  assert.equal(await takeBatch(e.DB), null);
+  add(4);
+  const [a, b] = await Promise.all([takeBatch(e.DB), takeBatch(e.DB)]);
+  const got = [a, b].filter(Boolean);
+  assert.equal(got.length, 1);
+  assert.deepEqual(got[0].trees.map((t) => t.name), ['Kişi 0', 'Kişi 1', 'Kişi 2', 'Kişi 3', 'Kişi 4']);
+  assert.equal(await takeBatch(e.DB), null);
 });

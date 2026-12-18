@@ -1,17 +1,24 @@
-// Yeni ağaç kurulunca sahibine (site sahibine) kısa bir e-posta. Cloudflare Email Routing'in send_email bağlantısıyla gider;
+// Her 5 yeni ağaçta site sahibine tek bir e-posta: kimler kurdu, linkleri. Cloudflare Email Routing'in send_email bağlantısıyla gider;
 // alıcı adresi depoda görünmesin diye NOTIFY_TO gizli değişkeninde durur.
+export const BATCH = 5;
+
 const b64 = (s) => {
-  const bytes = new TextEncoder().encode(s);
   let bin = '';
-  for (const b of bytes) bin += String.fromCharCode(b);
+  for (const b of new TextEncoder().encode(s)) bin += String.fromCharCode(b);
   return btoa(bin);
 };
+const trTime = (ms) => new Date(ms).toLocaleString('tr-TR', { timeZone: 'Europe/Istanbul', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
 
-export function treeMail({ from, to, name, id, total, now = new Date() }) {
-  const url = `https://kimtanir.surakaraali.dev/a/${id}`;
-  const when = now.toLocaleString('tr-TR', { timeZone: 'Europe/Istanbul', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
-  const subject = `Kim Tanır?: ${name} ağacını kurdu`;
-  const text = `${name} yeni bir ağaç kurdu (${when}).\n\nAğaç: ${url}\n\nŞu ana kadar kurulan ağaç: ${total}\n`;
+export function batchMail({ from, to, trees, total, now = new Date() }) {
+  const subject = `Kim Tanır?: ${trees.length} yeni ağaç (${trees.map((t) => t.name).join(', ')})`;
+  const text = [
+    `${trees.length} kişi ağacını kurdu:`,
+    '',
+    ...trees.map((t) => `• ${t.name} (${trTime(t.created_at)})\n  https://kimtanir.surakaraali.dev/a/${t.id}`),
+    '',
+    `Şu ana kadar kurulan ağaç: ${total}`,
+    '',
+  ].join('\n');
   return [
     `From: =?UTF-8?B?${b64('Kim Tanır?')}?= <${from}>`,
     `To: ${to}`,
@@ -27,14 +34,30 @@ export function treeMail({ from, to, name, id, total, now = new Date() }) {
   ].join('\r\n');
 }
 
-// Mail gitmezse ağaç yine kurulmuş olur; hata yalnızca loga düşer.
-export async function notifyNewTree(env, db, name, id) {
+// Son mailden beri 5 ağaç biriktiyse o 5'i işaretleyip döndürür. İşaretçi "eski değer hâlâ buysa" koşuluyla
+// ilerlediği için aynı anda kurulan iki ağaç aynı grubu iki kez maillemez.
+export async function takeBatch(db) {
+  const mark = await db.prepare("SELECT value FROM meta WHERE key = 'notified_tree'").first();
+  if (!mark) return null;
+  const { results } = await db.prepare('SELECT rowid AS r, id, owner_name AS name, created_at FROM trees WHERE rowid > ? ORDER BY rowid LIMIT ?')
+    .bind(mark.value, BATCH).all();
+  if (results.length < BATCH) return null;
+  const last = results[BATCH - 1].r;
+  const won = await db.prepare("UPDATE meta SET value = ? WHERE key = 'notified_tree' AND value = ?").bind(last, mark.value).run();
+  return won.meta.changes ? { trees: results, from: mark.value, last } : null;
+}
+
+// Mail gitmezse ağaç yine kurulmuş olur; işaretçi geri alınır, grup bir sonraki ağaçta yeniden denenir.
+export async function notifyNewTree(env, db) {
   if (!env.MAILER || !env.NOTIFY_FROM || !env.NOTIFY_TO) return;
+  const batch = await takeBatch(db);
+  if (!batch) return;
   try {
     const { n } = await db.prepare('SELECT COUNT(*) AS n FROM trees').first();
     const { EmailMessage } = await import('cloudflare:email'); // yalnızca Workers'ta var
-    await env.MAILER.send(new EmailMessage(env.NOTIFY_FROM, env.NOTIFY_TO, treeMail({ from: env.NOTIFY_FROM, to: env.NOTIFY_TO, name, id, total: n })));
+    await env.MAILER.send(new EmailMessage(env.NOTIFY_FROM, env.NOTIFY_TO, batchMail({ from: env.NOTIFY_FROM, to: env.NOTIFY_TO, trees: batch.trees, total: n })));
   } catch (e) {
-    console.error('yeni ağaç maili gitmedi', e);
+    console.error('toplu ağaç maili gitmedi', e);
+    await db.prepare("UPDATE meta SET value = ? WHERE key = 'notified_tree' AND value = ?").bind(batch.from, batch.last).run();
   }
 }

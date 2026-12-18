@@ -1,22 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { DatabaseSync } from 'node:sqlite';
-import { readFileSync } from 'node:fs';
 import worker from '../src/index.js';
 import { QUESTIONS } from '../public/questions.js';
+import { env } from './fake-d1.js';
 
-// Gerçek SQLite üzerinde D1'in kullandığımız kadarı.
-function env() {
-  const db = new DatabaseSync(':memory:');
-  for (const f of ['0001_init.sql', '0002_choices.sql']) db.exec(readFileSync(new URL(`../migrations/${f}`, import.meta.url), 'utf8'));
-  const stmt = (sql, args = []) => ({
-    bind: (...a) => stmt(sql, a),
-    first: async () => db.prepare(sql).get(...args) ?? null,
-    all: async () => ({ results: db.prepare(sql).all(...args) }),
-    run: async () => ({ meta: { changes: Number(db.prepare(sql).run(...args).changes) } }),
-  });
-  return { DB: { prepare: (sql) => stmt(sql) } };
-}
 
 const call = async (e, method, path, body, token) => {
   const headers = { 'Content-Type': 'application/json' };
@@ -111,4 +98,11 @@ test('başka siteden gelen istek reddedilir', async () => {
     body: JSON.stringify({ name: 'Şura', answers }),
   }), e);
   assert.equal(res.status, 403);
+});
+
+test('hız sınırı dolunca ağaç kurulmaz', async () => {
+  const e = { ...env(), TREE_LIMIT: { limit: async () => ({ success: false }) } };
+  const res = await call(e, 'POST', '/api/trees', { name: 'Şura', answers });
+  assert.equal(res.status, 429);
+  assert.equal(e.sql.prepare('SELECT COUNT(*) AS n FROM trees').get().n, 0);
 });

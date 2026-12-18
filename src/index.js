@@ -28,13 +28,16 @@ export default {
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(request);
     const origin = request.headers.get('Origin');
     if (request.method === 'POST' && origin && new URL(origin).host !== url.host) return fail('İzin yok', 403);
+    // Kişi başına hız sınırı: bir programın dakikada yüzlerce ağaç ya da top açmasını durdurur (Cloudflare Rate Limiting).
+    const limiter = request.method === 'POST' && (url.pathname === '/api/trees' ? env.TREE_LIMIT : url.pathname.endsWith('/balls') ? env.JOIN_LIMIT : null);
+    if (limiter && !(await limiter.limit({ key: request.headers.get('CF-Connecting-IP') ?? '' })).success) return fail('Biraz yavaşla, bir dakika sonra tekrar dene', 429);
     return api(request, env, url.pathname, ctx);
   },
 };
 
 async function api(request, env, path, ctx) {
   const db = env.DB;
-  if (request.method === 'POST' && path === '/api/trees') return createTree(db, await readBody(request), (name, id) => ctx?.waitUntil(notifyNewTree(env, db, name, id)));
+  if (request.method === 'POST' && path === '/api/trees') return createTree(db, await readBody(request), () => ctx?.waitUntil(notifyNewTree(env, db)));
 
   const m = path.match(/^\/api\/trees\/([a-z0-9]{8})(\/balls|\/answer|\/stats)?$/);
   if (!m) return fail('Bulunamadı', 404);
@@ -62,7 +65,7 @@ async function createTree(db, body, onCreated) {
   const ownerKey = crypto.randomUUID(); // yalnızca kuranın tarayıcısında durur, karşılaştırmayı açar
   await db.prepare('INSERT INTO trees (id, owner_name, answers, owner_key, created_at) VALUES (?, ?, ?, ?, ?)')
     .bind(id, name, JSON.stringify(answers), ownerKey, Date.now()).run();
-  onCreated?.(name, id);
+  onCreated?.();
   return json({ id, ownerKey }, 201);
 }
 
