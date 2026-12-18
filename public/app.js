@@ -99,7 +99,8 @@ function homePage() {
     <div class="sky"><h1>Kim Tanır?</h1>${sceneHtml()}</div>
     ${buddy('Selam, ben Kartopu. Sen 20 soruyu kendin için cevapla, linki arkadaşlarına at. Seni bildikçe topları ağacın tepesine tırmanır.')}
     <a class="button primary" href="/kur" data-go>Ağacımı kur</a>
-    ${mine.length ? `<div class="owned"><p class="muted">Kurduğun ağaçlar</p>${mine.map((t) => `<a href="/a/${t.id}" data-go>${esc(t.name)}<span>Ağacı aç</span></a>`).join('')}</div>` : ''}`;
+    ${mine.length ? `<div class="owned"><p class="muted">Kurduğun ağaçlar</p>${mine.map((t) => `<a href="/a/${t.id}" data-go>${esc(t.name)}<span>Ağacı aç</span></a>`).join('')}</div>` : ''}
+    <p class="foot"><a href="/gizlilik">Gizlilik</a></p>`;
   // Tanıtım: toplar sırayla dallarına tırmanır, süzülen topu da çocuklar 8. kata asar.
   const levels = [10, 7, 3, 5, 0, 6, 2, 9, 4];
   const demo = ['Ahmet', 'Selin', 'Can', 'Zeynep', 'Mert', 'Ece', 'Ada', 'Kerem', 'Lale'].map((name, n) => ({ n, name, level: 0 }));
@@ -283,7 +284,7 @@ async function treePage(id) {
       <button class="primary">Topumu as, başla</button></form>`;
   }
   app.innerHTML = `<div class="sky">${head}${sceneHtml(sceneCls)}</div>${sceneCls ? bottom + talk : talk + bottom}<div id="stats"></div><div id="ranks">${ranks(tree.balls, tree.total)}</div>
-    <a class="button ghost" href="/" data-go>Kim Tanır? ana sayfa</a>`;
+    <a class="button ghost" href="/" data-go>Kim Tanır? ana sayfa</a><p class="foot"><a href="/gizlilik">Gizlilik</a></p>`;
 
   let balls = tree.balls;
   const scene = mountScene(() => balls);
