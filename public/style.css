@@ -303,5 +303,5 @@ label { display: block; font-weight: 500; color: var(--text-2); margin: 1.5rem 0
 .legal ul { padding-left: 1.25rem; margin: .5rem 0; }
 .legal li { line-height: 1.5; margin: 0 0 .75rem; }
 .legal a:not(.button) { color: var(--pine); }
-.foot { text-align: center; margin: 1.5rem 0 0; font-size: .875rem; }
+.foot { text-align: center; margin: 1.5rem 0 0; font-size: .875rem; line-height: 1.75; color: var(--muted); }
 .foot a { color: var(--muted); }
