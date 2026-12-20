@@ -1,4 +1,7 @@
-// Dil: önce kişinin seçimi, yoksa tarayıcının dili (Türkçe değilse İngilizce). Ağaçlar dilden bağımsız: cevaplar şık sırasıyla tutulur.
+// Dil: önce linkteki ?l=en / ?l=tr (paylaşılan İngilizce link), sonra kişinin seçimi, yoksa tarayıcının dili.
+// Ağaçlar dilden bağımsız: cevaplar şık sırasıyla tutulur.
+const fromLink = new URLSearchParams(location.search).get('l');
+if (fromLink === 'en' || fromLink === 'tr') localStorage.kimTanirLang = fromLink; // yenileyince de aynı dil kalsın
 export const LANG = localStorage.kimTanirLang ?? (/^tr\b/i.test(navigator.language) ? 'tr' : 'en');
 export const TR = LANG === 'tr';
 export const L = (tr, en) => (TR ? tr : en);
@@ -6,7 +9,7 @@ export const NAME = L('Kim Tanır?', 'Who Knows Me?');
 
 export function setLang(lang) {
   localStorage.kimTanirLang = lang;
-  location.reload();
+  location.replace(location.pathname); // linkteki ?l= seçimi geri çevirmesin
 }
 
 // Sunucu hataları Türkçe gelir; İngilizcede burada çevrilir.
