@@ -17,6 +17,28 @@ function newId() {
   return Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => letters[b % letters.length]).join('');
 }
 
+// İngilizce paylaşılan linkler (?l=en) WhatsApp, X gibi önizlemelerde İngilizce başlık ve görselle görünsün.
+const EN_META = {
+  description: 'Make your New Year tree and answer 20 questions about yourself. The better your friends know you, the higher their ornaments climb.',
+  'og:title': 'Who Knows Me? How well do you know me?',
+  'og:description': '20 questions, 10 levels. Every right answer lifts your ornament up the New Year tree.',
+  'og:site_name': 'Who Knows Me?',
+  'og:image': 'https://kimtanir.surakaraali.dev/og-en.jpg',
+  'og:image:alt': 'A decorated New Year tree on a snowy night with a snowman, next to the words Who Knows Me?',
+};
+EN_META['twitter:title'] = EN_META['og:title'];
+EN_META['twitter:description'] = EN_META['og:description'];
+EN_META['twitter:image'] = EN_META['og:image'];
+EN_META['twitter:image:alt'] = EN_META['og:image:alt'];
+
+function englishMeta(res) {
+  return new HTMLRewriter()
+    .on('html', { element: (e) => e.setAttribute('lang', 'en') })
+    .on('title', { element: (e) => e.setInnerContent('Who Knows Me?') })
+    .on('meta', { element: (e) => { const v = EN_META[e.getAttribute('property') ?? e.getAttribute('name')]; if (v) e.setAttribute('content', v); } })
+    .transform(res);
+}
+
 async function readBody(request) {
   const text = await request.text();
   if (text.length > MAX_BODY) return null;
@@ -26,7 +48,10 @@ async function readBody(request) {
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
-    if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(request);
+    if (!url.pathname.startsWith('/api/')) {
+      const res = await env.ASSETS.fetch(request);
+      return url.searchParams.get('l') === 'en' && res.headers.get('Content-Type')?.includes('text/html') ? englishMeta(res) : res;
+    }
     const origin = request.headers.get('Origin');
     if (request.method === 'POST' && origin && new URL(origin).host !== url.host) return fail('İzin yok', 403);
     // Kişi başına hız sınırı: bir programın dakikada yüzlerce ağaç ya da top açmasını durdurur (Cloudflare Rate Limiting).

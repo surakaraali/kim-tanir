@@ -21,3 +21,27 @@ export const QUESTIONS = [
   ['Kar yağınca ne yaparım?', ['Dışarı koşarım', 'Battaniyeye sarılırım']],
   ['Geri sayımda ne yaparım?', ['Bağırarak sayarım', 'Uyuyakalmışımdır']],
 ].map(([q, options]) => ({ q, options }));
+
+// Aynı sorular İngilizce, aynı sırada ve aynı anlamda: bir ağaç iki dilde de oynanabilir.
+export const QUESTIONS_EN = [
+  ['Which season do I love?', ['Summer', 'Winter']],
+  ['What do I drink first in the morning?', ['Tea', 'Coffee']],
+  ['Where do I go on holiday?', ['By the sea', 'A mountain cabin']],
+  ['Which do I love more?', ['Cats', 'Dogs']],
+  ['My phone battery?', ['Always full', 'Living on 3%']],
+  ['Which one am I?', ['Night owl', 'Early bird']],
+  ['How do I reply to messages?', ['Right away', 'Read it, forget it']],
+  ["What can't I resist?", ['Sweet', 'Salty']],
+  ['In the group chat, I am…', ['The silent reader', 'A message storm']],
+  ['What kind of person am I?', ['I plan everything', 'Last-minute']],
+  ['How do I turn up to plans?', ['Early', 'Late']],
+  ['When the food arrives?', ['Photo first', 'I just eat']],
+  ['When I get hungry?', ['Pizza', 'Kebab']],
+  ['When I start a new series?', ['A bit each week', 'All in one night']],
+  ["Where do I spend New Year's Eve?", ['At home', 'Out']],
+  ['What do I reach for first at the New Year table?', ['Starters', 'Desserts']],
+  ["My New Year's resolutions?", ['I keep them', 'Gone by February']],
+  ['Which gift makes me happier?', ['A surprise', 'What I asked for']],
+  ['When it snows?', ['I run outside', 'I curl up in a blanket']],
+  ['During the countdown?', ['I shout every number', "I've fallen asleep"]],
+].map(([q, options]) => ({ q, options }));

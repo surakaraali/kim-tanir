@@ -1,3 +1,4 @@
+import { L } from '/i18n.js';
 // Yılbaşı ağacı sahnesi (SVG): karlı bir gecede, köyün kenarında bir çam.
 // Toplar sırasına göre renk ve desen alır, katına göre dala asılır. Oynayanın topu ağacın yanında süzülür,
 // oyun bitince çocuklar merdivenle gelip onu ulaştığı kata asar.
@@ -340,7 +341,7 @@ export function createScene(svg, { onTap } = {}) {
         node.g.classList.toggle('ground', !!p.ground);
         node.g.classList.toggle('float', !!p.float);
         node.g.style.transform = `translate(${p.x}px, ${p.y}px)`;
-        node.g.setAttribute('aria-label', `${b.name}, ${b.level ? `${b.level}. kat` : 'henüz ağaçta değil'}`);
+        node.g.setAttribute('aria-label', `${b.name}, ${b.level ? L(`${b.level}. kat`, `level ${b.level}`) : L('henüz ağaçta değil', 'not on the tree yet')}`);
         if (node.g.style.transition === 'none') requestAnimationFrame(() => (node.g.style.transition = ''));
       }
       for (const b of balls) if (b.you) layer.appendChild(nodes.get(b.n).g);
