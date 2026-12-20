@@ -1,6 +1,6 @@
-// Her 5 yeni ağaçta site sahibine tek bir e-posta: kimler kurdu, linkleri. Cloudflare Email Routing'in send_email bağlantısıyla gider;
+// Her 30 yeni ağaçta site sahibine tek bir e-posta: kimler kurdu, linkleri. Cloudflare Email Routing'in send_email bağlantısıyla gider;
 // alıcı adresi depoda görünmesin diye NOTIFY_TO gizli değişkeninde durur.
-export const BATCH = 5;
+export const BATCH = 30;
 
 const b64 = (s) => {
   let bin = '';
@@ -32,7 +32,8 @@ export async function sendMail(env, raw) {
 }
 
 export function batchMail({ from, to, trees, total, now = new Date() }) {
-  const subject = `Kim Tanır?: ${trees.length} yeni ağaç (${trees.map((t) => t.name).join(', ')})`;
+  const more = trees.length - 3; // konu satırı kısa kalsın, isimlerin hepsi gövdede
+  const subject = `Kim Tanır?: ${trees.length} yeni ağaç (${trees.slice(0, 3).map((t) => t.name).join(', ')}${more > 0 ? ` ve ${more} kişi daha` : ''})`;
   const text = [
     `${trees.length} kişi ağacını kurdu:`,
     '',
@@ -44,7 +45,7 @@ export function batchMail({ from, to, trees, total, now = new Date() }) {
   return mime({ from, to, subject, text, now });
 }
 
-// Son mailden beri 5 ağaç biriktiyse o 5'i işaretleyip döndürür. İşaretçi "eski değer hâlâ buysa" koşuluyla
+// Son mailden beri BATCH kadar ağaç biriktiyse onları işaretleyip döndürür. İşaretçi "eski değer hâlâ buysa" koşuluyla
 // ilerlediği için aynı anda kurulan iki ağaç aynı grubu iki kez maillemez.
 export async function takeBatch(db) {
   const mark = await db.prepare("SELECT value FROM meta WHERE key = 'notified_tree'").first();
