@@ -50,8 +50,10 @@ p { line-height: 1.5; margin: .5rem 0; }
 .sky > :not(.scene, .flurry) { max-width: 30rem; margin-inline: auto; padding-inline: 1rem; }
 .sky > :not(.scene):first-child { padding-right: 4rem; } /* ses düğmesinin altında kalmasın */
 .sky .eyebrow, .sky .facts { color: #c9d6ee; }
+.sky > .eyebrow:first-child { margin-right: 8.5rem; } /* sağ üstteki dil ve ses düğmelerinin altına girmesin */
 .sky h1 { margin-bottom: .25rem; }
-.sky > h1:first-child { font-size: min(2.25rem, 8.5vw); white-space: nowrap; } /* ana sayfa başlığı ("Who Knows Me?") tek satır kalsın */
+.sky > h1:first-child { font-size: min(2.25rem, 8.5vw); white-space: nowrap; }
+html[lang=en] .sky > h1:first-child { font-size: min(2.25rem, 6.4vw); } /* ana sayfa başlığı ("Who Knows Me?") tek satır kalsın */
 
 /* Düğmeler */
 button, .button {
@@ -269,12 +271,22 @@ label { display: block; font-weight: 500; color: var(--text-2); margin: 1.5rem 0
   padding: 0; border-radius: 50%; background: rgba(20, 33, 61, .72); color: #fff; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .2);
 }
 .sound svg { width: 1.25rem; height: 1.25rem; }
-.linkish { display: inline; width: auto; font-weight: inherit; min-height: 0; padding: 0; border: 0; background: none; box-shadow: none; font: inherit; color: inherit; text-decoration: underline; cursor: pointer; }
+.lang {
+  position: absolute; top: max(.75rem, env(safe-area-inset-top)); right: max(3.75rem, calc(50vw - 15rem + 3.75rem)); z-index: 6; width: auto; min-height: 2.75rem; height: 2.75rem;
+  gap: .5rem; padding: 0 .25rem; border: 0; border-radius: 0; background: none; box-shadow: none;
+  font-size: .875rem; font-weight: 500; letter-spacing: .04em; color: var(--muted);
+}
+.lang span + span::before { content: "|"; margin-right: .5rem; opacity: .5; font-weight: 400; }
+.lang span.on { color: var(--text); font-weight: 700; }
+body:has(#app > .sky) .lang { color: rgba(255, 255, 255, .55); }
+body:has(#app > .sky) .lang span.on { color: #fff; }
+.lang:focus-visible { outline-color: #fff; }
+.lang[hidden] { display: none; }
 .sound .mute, .sound.off .wave { display: none; }
 .sound.off .mute { display: inline; }
 
 /* Sayfanın üstündeki öğeler ses düğmesinin altında kalmasın */
-.step { margin-right: 3.25rem; }
+.step { margin-right: 8.5rem; }
 .hud .orb { margin: 0 .5rem 0 0; align-self: center; }
 .hud .count { flex: 1; }
 

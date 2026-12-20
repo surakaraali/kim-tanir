@@ -75,6 +75,7 @@ document.addEventListener('click', (e) => {
 });
 
 function route() {
+  langBtn.hidden = false;
   clearInterval(poll);
   scrollTo(0, 0);
   // Yarım ya da büyük harfe dönmüş bir ağaç linki ana sayfayı değil "bulunamadı"yı göstersin.
@@ -92,8 +93,11 @@ const flurry = `<div class="flurry" aria-hidden="true">${Array.from({ length: 40
 const sceneHtml = (cls = '') => `<div class="scene ${cls}"><svg role="img" aria-label="${L('Yılbaşı ağacı', 'New Year tree')}"></svg></div>`;
 const levelText = (b) => (b.level ? L(`${b.level}. kat`, `Level ${b.level}`) : L('Yerde', 'On the ground'));
 // Alt satır: iletişim, gizlilik ve öteki dile geçiş.
-const foot = () => `<p class="foot">${L('Öneri ve şikayetler için', 'Ideas or complaints:')} <a href="mailto:iletisim@surakaraali.dev?subject=Kim%20Tan%C4%B1r%3F">iletisim@surakaraali.dev</a><br><a href="${L('/gizlilik', '/privacy')}">${L('Gizlilik', 'Privacy')}</a> · <button class="linkish" data-lang="${L('en', 'tr')}" lang="${L('en', 'tr')}">${L('English', 'Türkçe')}</button></p>`;
-document.addEventListener('click', (e) => { const b = e.target.closest('[data-lang]'); if (b) setLang(b.dataset.lang); });
+const foot = () => `<p class="foot">${L('Öneri ve şikayetler için', 'Ideas or complaints:')} <a href="mailto:iletisim@surakaraali.dev?subject=Kim%20Tan%C4%B1r%3F">iletisim@surakaraali.dev</a><br><a href="${L('/gizlilik', '/privacy')}">${L('Gizlilik', 'Privacy')}</a></p>`;
+const langBtn = document.getElementById('lang');
+langBtn.querySelector(`[lang=${LANG}]`).classList.add('on');
+langBtn.setAttribute('aria-label', L('Dil: Türkçe. İngilizceye geç', 'Language: English. Switch to Turkish'));
+langBtn.onclick = () => setLang(TR ? 'en' : 'tr');
 
 function mountScene(getBalls) {
   return createScene(app.querySelector('.scene svg'), {
@@ -248,6 +252,7 @@ const verdict = (level) =>
   : L('Ağaca çıkamadın… Bu ilişkinin bir sohbete ihtiyacı var.', "You didn't make it onto the tree… this friendship needs a chat.");
 
 async function treePage(id) {
+  langBtn.hidden = false;
   app.innerHTML = `<p class="loading">${L('Ağaç yükleniyor…', 'Loading the tree…')}</p>`;
   let tree;
   try {
@@ -391,6 +396,7 @@ const RIGHT_LINES = L(['Doğru, bir doğru daha ve topun bir dal yukarı', 'Bild
 
 function playPage(tree) {
   clearInterval(poll);
+  langBtn.hidden = true; // oyun sırasında dil değişmesin, üst satır da sayaç ve kata kalsın
   scrollTo(0, 0);
   const balls = tree.balls;
   const me = balls.find((b) => b.you);
