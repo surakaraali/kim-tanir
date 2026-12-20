@@ -80,14 +80,17 @@ test('başka tarayıcıdan dönen arkadaş bitmemiş topuna devam eder, bitmiş 
   await call(e, 'POST', `/api/trees/${id}/balls`, { name: 'Selin' }, SELIN);
   await call(e, 'POST', `/api/trees/${id}/answer`, { q: 0, choice: 0 }, SELIN);
 
-  const back = await call(e, 'POST', `/api/trees/${id}/balls`, { name: 'selin' }, SAFARI);
+  const ask = await call(e, 'POST', `/api/trees/${id}/balls`, { name: 'selin' }, SAFARI);
+  assert.equal(ask.status, 409); // önce "senin mi?" diye sorulur, aynı adlı başka biri sessizce devralamaz
+  assert.equal(ask.code, 'resume');
+  const back = await call(e, 'POST', `/api/trees/${id}/balls`, { name: 'selin', resume: true }, SAFARI);
   assert.equal(back.status, 200);
   assert.equal(back.you.answered, 1); // kaldığı yerden
   assert.equal(back.balls.length, 1); // ikinci bir top açılmadı
   assert.equal((await call(e, 'POST', `/api/trees/${id}/answer`, { q: 1, choice: 1 }, SELIN)).status, 409); // eski tarayıcı artık oynayamaz
 
   for (let q = 1; q < QUESTIONS.length; q++) await call(e, 'POST', `/api/trees/${id}/answer`, { q, choice: answers[q] }, SAFARI);
-  assert.equal((await call(e, 'POST', `/api/trees/${id}/balls`, { name: 'Selin' }, AHMET)).status, 409); // bitmiş top alınamaz
+  assert.equal((await call(e, 'POST', `/api/trees/${id}/balls`, { name: 'Selin', resume: true }, AHMET)).status, 409); // bitmiş top alınamaz
 });
 
 test('başka siteden gelen istek reddedilir', async () => {

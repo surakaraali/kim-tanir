@@ -21,6 +21,7 @@ const ERRORS = {
   'Bu isim ağacın sahibinin, başka bir isim yaz': "That's the tree owner's name, write another one",
   'Bu ağaç doldu': 'This tree is full',
   'Bu isimde bir top zaten var, başka bir isim yaz': 'There is already an ornament with this name, write another one',
+  'Bu isimle yarım kalmış bir top var': 'An unfinished ornament already has this name',
   'Geçersiz soru': 'Invalid question',
   'Geçersiz cevap': 'Invalid answer',
   'Bu soru zaten cevaplandı': 'This question was already answered',

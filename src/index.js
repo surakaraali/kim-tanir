@@ -128,6 +128,12 @@ async function addBall(db, tree, token, body) {
     } catch (e) {
       if (String(e.message).includes('name_key')) {
         // Başka tarayıcıdan dönen arkadaş (ör. Instagram'dan açıp sonra Safari'den) bitmemiş topuna devam eder; bitmiş toplar kilitli.
+        // Aynı adlı iki ayrı arkadaş birbirinin oyununu sessizce almasın: önce sorulur, "benim" derse (resume) devralır.
+        if (body.resume !== true) {
+          const other = await db.prepare('SELECT answered FROM balls WHERE tree_id = ? AND name_key = ?').bind(tree.id, nameKey(name)).first();
+          if (other && other.answered < QUESTIONS.length) return json({ error: 'Bu isimle yarım kalmış bir top var', code: 'resume' }, 409);
+          return fail('Bu isimde bir top zaten var, başka bir isim yaz', 409);
+        }
         const moved = await db.prepare('UPDATE balls SET token = ? WHERE tree_id = ? AND name_key = ? AND answered < ?')
           .bind(token, tree.id, nameKey(name), QUESTIONS.length).run();
         if (!moved.meta.changes) return fail('Bu isimde bir top zaten var, başka bir isim yaz', 409);

@@ -46,7 +46,7 @@ async function api(method, path, body, headers = {}) {
     throw Object.assign(new Error(L('Bağlantı yok gibi, internetini kontrol edip tekrar dene', 'No connection, check your internet and try again')), { status: 0 });
   }
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw Object.assign(new Error(serverError(data.error)), { status: res.status });
+  if (!res.ok) throw Object.assign(new Error(serverError(data.error)), { status: res.status, code: data.code });
   return data;
 }
 
@@ -77,8 +77,9 @@ document.addEventListener('click', (e) => {
 function route() {
   clearInterval(poll);
   scrollTo(0, 0);
-  const m = location.pathname.match(/^\/a\/([a-z0-9]{8})\/?$/);
-  if (m) return treePage(m[1]);
+  // Yarım ya da büyük harfe dönmüş bir ağaç linki ana sayfayı değil "bulunamadı"yı göstersin.
+  const m = location.pathname.match(/^\/a\/([^/]+)\/?$/);
+  if (m) return treePage(encodeURIComponent(m[1].toLowerCase()));
   if (location.pathname === '/kur') return setupPage();
   homePage();
 }
@@ -193,7 +194,8 @@ async function createTree(d) {
     localStorage.kimTanirOwned = JSON.stringify([{ id, name: d.name, ownerKey }, ...owned()]);
     localStorage.removeItem('kimTanirDraft');
     sessionStorage.kimTanirNew = id;
-    go(`/a/${id}`);
+    history.replaceState(null, '', `/a/${id}`); // geri tuşu boş bir kurulum sayfasına değil, ana sayfaya dönsün
+    route();
   } catch (e) {
     toast(e.message);
     setupPage();
@@ -279,6 +281,7 @@ async function treePage(id) {
       ? L(`${tree.balls.length} arkadaşın topunu astı.${leader ? ` Şu an tepeye en yakın ${esc(leader.name)}.` : ''}`, `${tree.balls.length} friends hung their ornaments.${leader ? ` Closest to the top right now: ${esc(leader.name)}.` : ''}`)
       : L('Ağacın hazır ama henüz boş. Linki gönder, ilk topu arkadaşların assın.', 'Your tree is ready but still empty. Send the link so your friends hang the first ornaments.'), tree.balls.length ? 'happy' : 'idle');
     bottom = `<button class="primary" id="share">${L('Linki arkadaşlarına gönder', 'Send the link to your friends')}</button>`;
+    sceneCls = 'invite'; // paylaş düğmesi küçük telefonda da ilk ekranda
   } else if (you?.done) {
     head = `<p class="eyebrow">${L(`${owner} hakkındaki sonucun`, `Your result for ${owner}`)}</p><p class="big">${levelText(you)}</p>`;
     talk = buddy(`${tree.you.correct}/${tree.total} ${L('doğru', 'right')}. ${verdict(you.level)}`, you.level >= 7 ? 'wow' : you.level >= 4 ? 'happy' : 'sad');
@@ -287,6 +290,7 @@ async function treePage(id) {
     head = asks;
     talk = buddy(L(`${you.answered}/${tree.total} soru cevapladın, topun ${you.level ? `${you.level}. katta` : 'henüz yerde'}. Kaldığın yerden devam edelim mi?`, `You answered ${you.answered}/${tree.total} questions, your ornament is ${you.level ? `on level ${you.level}` : 'still on the ground'}. Shall we pick up where you left off?`));
     bottom = `<button class="primary" id="play">${L('Kaldığın yerden devam et', 'Continue where you left off')}</button>`;
+    sceneCls = 'invite'; // küçük telefonda da devam düğmesi ilk ekranda görünsün
   } else {
     head = `${asks}${facts}`;
     talk = buddy(L(`<b>${owner}</b> seni yılbaşı ağacına çağırıyor. 20 soru var, her 2 doğruda topun bir dal yukarı çıkar.${tree.balls.length ? '' : ' İlk topu sen asacaksın.'}`, `<b>${owner}</b> invites you to their New Year tree. 20 questions, and every 2 right answers lift your ornament one branch.${tree.balls.length ? '' : ' You will hang the first one.'}`), 'happy');
@@ -294,6 +298,7 @@ async function treePage(id) {
     sceneCls = 'invite'; // katıl düğmesi ilk ekranda görünsün
     bottom = `<form id="join" class="join">${bauble(tree.balls.length, saved)}
       <label for="name">${L('Topuna adını yaz', 'Write your name on your ornament')}</label><input id="name" type="text" maxlength="20" autocomplete="given-name" value="${esc(saved)}" required>
+      <p class="note" id="resume" hidden>${L('Bu isimle yarım kalmış bir top var. Senin miydi? Öyleyse kaldığın yerden devam et, değilse başka bir isim yaz.', 'An unfinished ornament already has this name. Was it yours? Then pick up where you left off, otherwise write another name.')}</p>
       <button class="primary">${L('Topumu as, başla', 'Hang my ornament, start')}</button></form>`;
   }
   app.innerHTML = `<div class="sky">${head}${sceneHtml(sceneCls)}${flurry}</div>${sceneCls ? bottom + talk : talk + bottom}<div id="stats"></div><div id="ranks">${ranks(tree.balls, tree.total)}</div>
@@ -309,7 +314,14 @@ async function treePage(id) {
     setTimeout(() => scene.ceremony(balls, you.n, { onHang: () => sfx.hang(), onDone: () => sfx.finish() }), 1300);
   } else scene.update(balls);
   const nameInput = app.querySelector('#join #name');
-  nameInput?.addEventListener('input', () => (app.querySelector('.bauble b').textContent = initial(nameInput.value)));
+  const joinBtn = app.querySelector('#join button');
+  nameInput?.addEventListener('input', () => {
+    app.querySelector('.bauble b').textContent = initial(nameInput.value);
+    if (!app.querySelector('#join').dataset.resume) return;
+    delete app.querySelector('#join').dataset.resume; // isim değişti: soru geri alınır
+    app.querySelector('#resume').hidden = true;
+    joinBtn.textContent = L('Topumu as, başla', 'Hang my ornament, start');
+  });
 
   app.querySelector('#share')?.addEventListener('click', (e) =>
     share(id, isOwner
@@ -324,13 +336,17 @@ async function treePage(id) {
     btn.disabled = true;
     try {
       localStorage.kimTanirName = name;
-      const joined = await api('POST', `/api/trees/${id}/balls`, { name });
+      const form = e.target;
+      const joined = await api('POST', `/api/trees/${id}/balls`, { name, resume: form.dataset.resume === name });
       sfx.hang();
       history.pushState(null, '', location.pathname); // telefonun geri tuşu oyundan ağaç sayfasına dönsün
       playPage(joined);
     } catch (err) {
-      toast(err.message);
       btn.disabled = false;
+      if (err.code !== 'resume') return toast(err.message);
+      e.target.dataset.resume = name; // aynı adla bir daha basarsa "benim" demiş olur
+      app.querySelector('#resume').hidden = false;
+      btn.textContent = L('Benim, devam et', "It's mine, continue");
     }
   });
 

@@ -1,3 +1,4 @@
+import { L } from '/i18n.js';
 // Her şıkkın küçük çizimi (viewBox 0 0 64 64), QUESTIONS ile aynı sırada: [soru][şık].
 const O = '#3a2f2a';
 const S = `stroke="${O}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"`;
@@ -29,7 +30,7 @@ const PICS = [
   ],
   [ // Hep dolu / %3'te yaşarım
     `<rect x="6" y="19" width="46" height="28" rx="6" fill="#fff" ${S}/><rect x="52" y="27" width="6" height="12" rx="2" fill="#3d4a66" ${S} stroke-width="1.6"/><rect x="10.5" y="23.5" width="8" height="19" rx="2" fill="#4caf50"/><rect x="20" y="23.5" width="8" height="19" rx="2" fill="#4caf50"/><rect x="29.5" y="23.5" width="8" height="19" rx="2" fill="#4caf50"/><rect x="39" y="23.5" width="8" height="19" rx="2" fill="#4caf50"/><path d="M30 50l-5 9h5l-3 5 8-9h-5l3-5z" fill="#ffd166" ${S} stroke-width="1.6"/>${sparkle(56, 9, 5, '#ffd166')}${sparkle(8, 9, 3.5, '#9be29f')}`,
-    `<rect x="6" y="19" width="46" height="28" rx="6" fill="#fff" ${S}/><rect x="52" y="27" width="6" height="12" rx="2" fill="#3d4a66" ${S} stroke-width="1.6"/><rect x="10.5" y="23.5" width="4" height="19" rx="1.5" fill="#e74c3c"/>${T(32, 38, 13, '#e74c3c', '%3')}<path d="M54 2q-4.5 6.5 0 9q4.5-2.5 0-9z" fill="#7cc7ff" ${S} stroke-width="1.4"/><path d="M14 54l4 4M22 52l1 6M34 52l-1 6M42 54l-4 4" stroke="#e74c3c" stroke-width="2.2" stroke-linecap="round"/>`,
+    `<rect x="6" y="19" width="46" height="28" rx="6" fill="#fff" ${S}/><rect x="52" y="27" width="6" height="12" rx="2" fill="#3d4a66" ${S} stroke-width="1.6"/><rect x="10.5" y="23.5" width="4" height="19" rx="1.5" fill="#e74c3c"/>${T(32, 38, 13, '#e74c3c', L('%3', '3%'))}<path d="M54 2q-4.5 6.5 0 9q4.5-2.5 0-9z" fill="#7cc7ff" ${S} stroke-width="1.4"/><path d="M14 54l4 4M22 52l1 6M34 52l-1 6M42 54l-4 4" stroke="#e74c3c" stroke-width="2.2" stroke-linecap="round"/>`,
   ],
   [ // Gece kuşu / Sabah insanı
     `<path d="M52 4a9 9 0 1 0 9 13 7 7 0 1 1-9-13z" fill="#ffe08a" ${S} stroke-width="1.6"/><path d="M14 26l3-12 8 8M46 26l-3-12-8 8" fill="#8a6a4a" ${S}/><ellipse cx="30" cy="40" rx="17" ry="19" fill="#8a6a4a" ${S}/><ellipse cx="30" cy="47" rx="10" ry="10" fill="#e8d3b0"/><path d="M25 44l2.5 2 2.5-2 2.5 2 2.5-2M25 50l2.5 2 2.5-2 2.5 2 2.5-2" fill="none" stroke="#b08a5f" stroke-width="1.4"/><circle cx="23" cy="32" r="6.5" fill="#fff" ${S}/><circle cx="37" cy="32" r="6.5" fill="#fff" ${S}/><circle cx="23.5" cy="32.5" r="2.8" fill="${O}"/><circle cx="37.5" cy="32.5" r="2.8" fill="${O}"/><path d="M28 37h4l-2 4z" fill="#f0a04b" ${S} stroke-width="1.4"/>${sparkle(10, 10, 4, '#ffe08a')}`,
@@ -77,7 +78,7 @@ const PICS = [
   ],
   [ // Tutarım / Ocak bitmeden bırakırım
     `<circle cx="28" cy="36" r="22" fill="#fff" ${S}/><circle cx="28" cy="36" r="15" fill="#e74c3c" ${S}/><circle cx="28" cy="36" r="8" fill="#fff" ${S}/><circle cx="28" cy="36" r="3" fill="#e74c3c"/><path d="M28 36L55 9" ${S} stroke-width="3"/><path d="M48 8l7 1 1 7M51 5l4 4 4 0" fill="none" ${S}/>`,
-    `<rect x="9" y="12" width="46" height="45" rx="5" fill="#fff" ${S}/><path d="M9 17a5 5 0 0 1 5-5h36a5 5 0 0 1 5 5v8H9z" fill="#e74c3c" ${S}/>${T(32, 22.5, 7.5, '#fff', 'OCAK')}<path d="M21 7v9M43 7v9" ${S} stroke-width="3"/>${T(32, 49, 19, O, '3')}<path d="M18 31l28 20M46 31L18 51" stroke="#e74c3c" stroke-width="3" stroke-linecap="round" opacity=".85"/>`,
+    `<rect x="9" y="12" width="46" height="45" rx="5" fill="#fff" ${S}/><path d="M9 17a5 5 0 0 1 5-5h36a5 5 0 0 1 5 5v8H9z" fill="#e74c3c" ${S}/>${T(32, 22.5, 7.5, '#fff', L('OCAK', 'JAN'))}<path d="M21 7v9M43 7v9" ${S} stroke-width="3"/>${T(32, 49, 19, O, '3')}<path d="M18 31l28 20M46 31L18 51" stroke="#e74c3c" stroke-width="3" stroke-linecap="round" opacity=".85"/>`,
   ],
   [ // Sürpriz bir şey / İstediğim şey
     `<rect x="12" y="29" width="40" height="28" rx="2" fill="#7c5cc4" ${S}/><rect x="9" y="22" width="46" height="9" rx="2" fill="#9a7ae0" ${S}/><path d="M30 22h4v35h-4z" fill="#ffd166" ${S} stroke-width="1.6"/><path d="M32 22q-11-12-15-4q2 5 15 4q11-12 15-4q-2 5-15 4" fill="#ffd166" ${S} stroke-width="1.8"/>${T(21.5, 51, 17, '#fff', '?')}${T(43, 51, 17, '#fff', '?')}`,
