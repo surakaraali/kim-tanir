@@ -51,7 +51,7 @@ async function api(method, path, body, headers = {}) {
 }
 
 async function share(id, text, btn) {
-  const url = `${location.origin}/a/${id}${TR ? '' : '?l=en'}`; // İngilizce linkin önizlemesi de İngilizce olsun
+  const url = `${location.origin}${TR ? '' : '/en'}/a/${id}`; // İngilizce linkin önizlemesi de İngilizce olsun
   try {
     await navigator.clipboard.writeText(`${text} ${url}`);
   } catch {
@@ -254,9 +254,12 @@ const verdict = (level) =>
 async function treePage(id) {
   langBtn.hidden = false;
   app.innerHTML = `<p class="loading">${L('Ağaç yükleniyor…', 'Loading the tree…')}</p>`;
+  // Sahibin anahtarı gönderilirse soru soru karşılaştırma da ağaçla aynı cevapta gelir.
+  const ownerKey = owned().find((t) => t.id === id)?.ownerKey;
+  const load = () => api('GET', `/api/trees/${id}`, null, ownerKey ? { 'X-Owner': ownerKey } : {});
   let tree;
   try {
-    tree = await api('GET', `/api/trees/${id}`);
+    tree = await load();
   } catch (e) {
     app.innerHTML = e.status === 404
       ? `<h1 class="section">${L('Bu ağaç bulunamadı', 'This tree was not found')}</h1><p class="lead">${L('Link eksik ya da yanlış olabilir', 'The link may be incomplete or wrong')}</p><a class="button primary" href="/" data-go>${L('Ana sayfaya dön', 'Back to the home page')}</a>`
@@ -356,36 +359,31 @@ async function treePage(id) {
   });
 
   // Karşılaştırma yalnızca sahibine ve oyunu bitirene açık; "tümünü göster" açıkken yenilemede kapanmasın.
-  const ownerKey = owned().find((t) => t.id === id)?.ownerKey;
-  const canSee = (isOwner && ownerKey) || you?.done;
-  const loadStats = async () => {
-    if (!canSee) return;
-    try {
-      const box = app.querySelector('#stats');
-      const open = box.dataset.open;
-      box.innerHTML = statsHtml(await api('GET', `/api/trees/${id}/stats`, null, ownerKey ? { 'X-Owner': ownerKey } : {}), tree.ownerName, isOwner, you?.n);
-      const showAll = () => {
-        box.dataset.open = 1;
-        box.querySelectorAll('.more').forEach((li) => (li.hidden = false));
-        box.querySelector('#more')?.remove();
-      };
-      if (open) showAll();
-      box.querySelector('#more')?.addEventListener('click', showAll);
-    } catch {}
+  const showStats = (stats) => {
+    if (!stats) return;
+    const box = app.querySelector('#stats');
+    box.innerHTML = statsHtml(stats, tree.ownerName, isOwner, you?.n);
+    const showAll = () => {
+      box.dataset.open = 1;
+      box.querySelectorAll('.more').forEach((li) => (li.hidden = false));
+      box.querySelector('#more')?.remove();
+    };
+    if (box.dataset.open) showAll();
+    box.querySelector('#more')?.addEventListener('click', showAll);
   };
-  loadStats();
+  showStats(tree.stats);
 
-  // Ağaç sayfası açıkken yeni toplar ve ilerlemeler kendiliğinden gelsin.
+  // Ağaç sayfası açıkken yeni toplar ve ilerlemeler kendiliğinden gelsin (dakikada bir: günlük istek sınırını yemesin).
   poll = setInterval(async () => {
     if (document.hidden) return;
     try {
-      const fresh = await api('GET', `/api/trees/${id}`);
+      const fresh = await load();
       balls = fresh.balls;
       scene.update(balls);
       app.querySelector('#ranks').innerHTML = ranks(balls, fresh.total);
-      loadStats();
+      showStats(fresh.stats);
     } catch {}
-  }, 15000);
+  }, 60000);
 }
 
 /* ---------- Oyun ---------- */

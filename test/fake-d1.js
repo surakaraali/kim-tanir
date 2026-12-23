@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 // Gerçek SQLite üzerinde D1'in kullandığımız kadarı.
 export function env() {
   const db = new DatabaseSync(':memory:');
-  for (const f of ['0001_init.sql', '0002_choices.sql', '0003_notify.sql']) db.exec(readFileSync(new URL(`../migrations/${f}`, import.meta.url), 'utf8'));
+  for (const f of ['0001_init.sql', '0002_choices.sql', '0003_notify.sql', '0004_drop_balls_tree.sql']) db.exec(readFileSync(new URL(`../migrations/${f}`, import.meta.url), 'utf8'));
   const stmt = (sql, args = []) => ({
     bind: (...a) => stmt(sql, a),
     first: async () => db.prepare(sql).get(...args) ?? null,

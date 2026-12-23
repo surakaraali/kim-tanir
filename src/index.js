@@ -17,7 +17,7 @@ function newId() {
   return Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => letters[b % letters.length]).join('');
 }
 
-// İngilizce paylaşılan linkler (?l=en) WhatsApp, X gibi önizlemelerde İngilizce başlık ve görselle görünsün.
+// İngilizce paylaşılan linkler (/?l=en ve /en/a/…) WhatsApp, X gibi önizlemelerde İngilizce başlık ve görselle görünsün.
 const EN_META = {
   description: 'Make your New Year tree and answer 20 questions about yourself. The better your friends know you, the higher their ornaments climb.',
   'og:title': 'Who Knows Me? How well do you know me?',
@@ -50,7 +50,8 @@ export default {
     const url = new URL(request.url);
     if (!url.pathname.startsWith('/api/')) {
       const res = await env.ASSETS.fetch(request);
-      return url.searchParams.get('l') === 'en' && res.headers.get('Content-Type')?.includes('text/html') ? englishMeta(res) : res;
+      const en = url.pathname.startsWith('/en/') || url.searchParams.get('l') === 'en';
+      return en && res.headers.get('Content-Type')?.includes('text/html') ? englishMeta(res) : res;
     }
     const origin = request.headers.get('Origin');
     if (request.method === 'POST' && origin && new URL(origin).host !== url.host) return fail('İzin yok', 403);
@@ -75,8 +76,12 @@ async function api(request, env, path, ctx) {
   if (!tree) return fail('Böyle bir ağaç yok', 404);
   const token = request.headers.get('X-Token') ?? '';
 
-  if (request.method === 'GET' && !m[2]) return json(await treeView(db, tree, token));
-  if (request.method === 'GET' && m[2] === '/stats') return stats(db, tree, token, request.headers.get('X-Owner'));
+  if (request.method === 'GET' && (!m[2] || m[2] === '/stats')) {
+    const view = await treeView(db, tree, token, request.headers.get('X-Owner'));
+    if (!m[2]) return json(view);
+    // Yeni sayfa karşılaştırmayı ağaçla birlikte alır; /stats yalnızca yayın sırasında açık kalan eski sayfalar için.
+    return view.stats ? json(view.stats) : fail('Karşılaştırma oyunu bitirince açılır', 403);
+  }
   if (request.method !== 'POST' || !m[2] || m[2] === '/stats' || !/^[\w-]{16,64}$/.test(token)) return fail('Geçersiz istek');
   const body = await readBody(request);
   if (!body) return fail('Geçersiz istek');
@@ -99,9 +104,9 @@ async function createTree(db, body, onCreated) {
   return json({ id, ownerKey }, 201);
 }
 
-// Ağacı herkes görebilir; doğru cevaplar hiçbir zaman gönderilmez.
-async function treeView(db, tree, token) {
-  const { results } = await db.prepare('SELECT token, name, answered, correct FROM balls WHERE tree_id = ? ORDER BY id').bind(tree.id).all();
+// Ağacı herkes görebilir. Doğru cevaplar yalnızca stats içinde, o da ağacın sahibine ve oyunu bitirene gider.
+async function treeView(db, tree, token, ownerKey) {
+  const { results } = await db.prepare('SELECT token, name, answered, correct, choices FROM balls WHERE tree_id = ? ORDER BY id').bind(tree.id).all();
   const balls = results.map((b, i) => ({
     n: i, // sırası: sayfa rengi ve deseni buna göre seçer
     name: b.name,
@@ -111,7 +116,12 @@ async function treeView(db, tree, token) {
     you: b.token === token,
   }));
   const mine = results.find((b) => b.token === token);
-  return { id: tree.id, ownerName: tree.owner_name, total: QUESTIONS.length, balls, you: mine ? { answered: mine.answered, correct: mine.correct } : null };
+  const canSee = (!!tree.owner_key && ownerKey === tree.owner_key) || mine?.answered >= QUESTIONS.length;
+  return {
+    id: tree.id, ownerName: tree.owner_name, total: QUESTIONS.length, balls,
+    you: mine ? { answered: mine.answered, correct: mine.correct } : null,
+    ...(canSee && { stats: stats(tree, results, mine) }),
+  };
 }
 
 async function addBall(db, tree, token, body) {
@@ -156,18 +166,14 @@ async function answer(db, tree, token, body) {
   return json({ hit: !!hit, answer: right, answered: ball.answered, correct: ball.correct, level: level(ball.correct) });
 }
 
-// Soru soru kim ne dedi. Cevapları içerdiği için yalnızca ağacın sahibi ve oyunu bitiren görür.
-async function stats(db, tree, token, ownerKey) {
-  const { results } = await db.prepare('SELECT token, answered, choices FROM balls WHERE tree_id = ?').bind(tree.id).all();
-  const mine = results.find((b) => b.token === token);
-  const isOwner = !!tree.owner_key && ownerKey === tree.owner_key;
-  if (!isOwner && !(mine && mine.answered >= QUESTIONS.length)) return fail('Karşılaştırma oyunu bitirince açılır', 403);
+// Soru soru kim ne dedi. Doğru cevapları içerir; kimin göreceğine treeView karar verir.
+function stats(tree, results, mine) {
   const answers = JSON.parse(tree.answers);
-  return json({
+  return {
     questions: QUESTIONS.map((q, i) => {
       const counts = q.options.map(() => 0);
       for (const b of results) if (b.choices.length > i) counts[Number(b.choices[i])]++;
       return { answer: answers[i], counts, yours: mine && mine.choices.length > i ? Number(mine.choices[i]) : null };
     }),
-  });
+  };
 }

@@ -71,6 +71,11 @@ test('karşılaştırma: yalnızca sahibi ve bitiren görür, sayılar doğru', 
   for (let q = 0; q < QUESTIONS.length; q++) await call(e, 'POST', `/api/trees/${id}/answer`, { q, choice: answers[q] }, AHMET);
   const ahmet = await (await stats(AHMET)).json();
   assert.deepEqual(ahmet.questions[0], { answer: 0, counts: [1, 1], yours: 0 });
+
+  // Aynı karşılaştırma ağaçla birlikte de gelir, ama yalnızca aynı kişilere.
+  assert.deepEqual((await call(e, 'GET', `/api/trees/${id}`, null, AHMET)).stats, ahmet);
+  assert.equal((await call(e, 'GET', `/api/trees/${id}`, null, SELIN)).stats, undefined);
+  assert.equal((await call(e, 'GET', `/api/trees/${id}`)).stats, undefined);
 });
 
 test('başka tarayıcıdan dönen arkadaş bitmemiş topuna devam eder, bitmiş top kilitli', async () => {

@@ -1,5 +1,9 @@
 // Dil: önce linkteki ?l=en / ?l=tr (paylaşılan İngilizce link), sonra kişinin seçimi, yoksa tarayıcının dili.
 // Ağaçlar dilden bağımsız: cevaplar şık sırasıyla tutulur.
+if (location.pathname.startsWith('/en/')) { // İngilizce ağaç linki: dili al, adresi normale çevir
+  localStorage.kimTanirLang = 'en';
+  history.replaceState(null, '', location.pathname.slice(3));
+}
 const fromLink = new URLSearchParams(location.search).get('l');
 if (fromLink === 'en' || fromLink === 'tr') localStorage.kimTanirLang = fromLink; // yenileyince de aynı dil kalsın
 export const LANG = localStorage.kimTanirLang ?? (/^tr\b/i.test(navigator.language) ? 'tr' : 'en');
