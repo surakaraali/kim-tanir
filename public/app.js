@@ -50,6 +50,19 @@ async function api(method, path, body, headers = {}) {
   return data;
 }
 
+// Cevaplar 5'erli gruplarla gider; henüz gitmeyenler burada bekler ki sayfa kapanırsa kaybolmasın.
+const waitingKey = (id) => `kimTanirWaiting:${id}`;
+async function sendAnswers(id, group) {
+  try {
+    const r = await api('POST', `/api/trees/${id}/answer`, group);
+    localStorage.removeItem(waitingKey(id));
+    return r;
+  } catch (e) {
+    if ([400, 404, 409].includes(e.status)) localStorage.removeItem(waitingKey(id)); // zaten kayıtlı ya da başka tarayıcıda ilerlemiş
+    throw e;
+  }
+}
+
 async function share(id, text, btn) {
   const url = `${location.origin}${TR ? '' : '/en'}/a/${id}`; // İngilizce linkin önizlemesi de İngilizce olsun
   try {
@@ -259,6 +272,8 @@ async function treePage(id) {
   const load = () => api('GET', `/api/trees/${id}`, null, ownerKey ? { 'X-Owner': ownerKey } : {});
   let tree;
   try {
+    const waiting = localStorage.getItem(waitingKey(id)); // oyun yarıda kaldıysa önce bekleyen cevaplar kaydedilir
+    if (waiting) await sendAnswers(id, JSON.parse(waiting)).catch((e) => { if (!e.status) throw e; });
     tree = await load();
   } catch (e) {
     app.innerHTML = e.status === 404
@@ -398,7 +413,8 @@ function playPage(tree) {
   scrollTo(0, 0);
   const balls = tree.balls;
   const me = balls.find((b) => b.you);
-  let answered = tree.you.answered;
+  let { answered, correct, next } = tree.you; // next: bu grubun doğru cevapları
+  let group = { q: answered, choices: [] };
   app.innerHTML = `
     <div class="sky"><div class="hud">${orb(me.n)}<span class="count" id="count"></span><span class="lvl" id="lvl"></span></div>${sceneHtml('game')}${flurry}</div>
     ${buddy('', 'idle', 'small')}
@@ -436,24 +452,35 @@ function playPage(tree) {
     if (!b || opts.classList.contains('busy')) return;
     opts.classList.add('busy');
     b.classList.add('chosen');
-    let r;
-    try {
-      r = await api('POST', `/api/trees/${tree.id}/answer`, { q: answered, choice: Number(b.dataset.c) });
-    } catch (err) {
-      // Başka bir sekmede ilerlediyse ağaç sayfasından kaldığı yere döner.
-      if (err.status === 409) return treePage(tree.id);
-      toast(err.message);
-      opts.classList.remove('busy');
-      b.classList.remove('chosen');
-      return;
+    const choice = Number(b.dataset.c);
+    const right = next[group.choices.length];
+    const hit = choice === right;
+    group.choices.push(choice);
+    if (group.choices.length < next.length) localStorage.setItem(waitingKey(tree.id), JSON.stringify(group));
+    else {
+      try {
+        const r = await sendAnswers(tree.id, group);
+        next = r.next;
+        group = { q: r.answered, choices: [] };
+      } catch (err) {
+        // Başka bir sekmede ilerlediyse ağaç sayfasından kaldığı yere döner.
+        if (err.status === 409) return treePage(tree.id);
+        toast(err.message);
+        group.choices.pop();
+        opts.classList.remove('busy');
+        b.classList.remove('chosen');
+        return;
+      }
     }
-    answered = r.answered;
+    answered++;
+    correct += hit;
+    const level = Math.floor(correct / 2); // sunucudaki kuralın aynısı
     opts.classList.add('done');
-    opts.children[r.answer].classList.add('right');
-    if (!r.hit) b.classList.add('wrong');
+    opts.children[right].classList.add('right');
+    if (!hit) b.classList.add('wrong');
     const bud = app.querySelector('.buddy');
-    const climbed = r.level > me.level;
-    me.level = r.level;
+    const climbed = level > me.level;
+    me.level = level;
     if (climbed) {
       scene.update(balls);
       follow();
@@ -465,14 +492,14 @@ function playPage(tree) {
       lvl.classList.add('bump');
       if (me.level === 10) { sfx.finish(); say(bud, L('Tepeye ulaştın, yıldızın hemen yanındasın', "You reached the top, right next to the star"), 'wow'); }
       else { sfx.climb(); say(bud, L(`Bir dal yukarı, artık ${me.level}. kattasın`, `Up a branch, you're on level ${me.level} now`), 'happy'); }
-    } else if (r.hit) {
+    } else if (hit) {
       scene.hop(me.n);
       sfx.right();
       say(bud, answered < tree.total ? pick(RIGHT_LINES) : L('Doğru', 'Right'), 'happy');
     } else {
       scene.hop(me.n, 'shake');
       sfx.wrong();
-      say(bud, L(`Olmadı, ${owner} “${esc(QUESTIONS[answered - 1].options[r.answer])}” demişti`, `Nope, ${owner} said “${esc(QUESTIONS[answered - 1].options[r.answer])}”`), 'sad');
+      say(bud, L(`Olmadı, ${owner} “${esc(QUESTIONS[answered - 1].options[right])}” demişti`, `Nope, ${owner} said “${esc(QUESTIONS[answered - 1].options[right])}”`), 'sad');
     }
     setTimeout(show, climbed ? 2000 : 1600);
   };

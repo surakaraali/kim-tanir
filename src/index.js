@@ -3,6 +3,11 @@ import { notifyNewTree } from './notify.js';
 import { checkUsage } from './usage.js';
 
 const level = (correct) => Math.floor(correct / 2); // 20 soru, 10 kat: her 2 doğru bir kat yukarı
+// Cevaplar 5'erli gruplar halinde gelir (oyun başına 20 yerine 4 istek ve yazma). Sayfa doğru/yanlışı kendisi
+// göstersin diye oyuncuya yalnızca içinde olduğu grubun doğru cevapları gider, 20'si birden değil.
+const GROUP = 5;
+const groupEnd = (q) => (Math.floor(q / GROUP) + 1) * GROUP;
+const nextRight = (tree, answered) => JSON.parse(tree.answers).slice(answered, groupEnd(answered));
 const MAX_BALLS = 300; // bir ağaçta en fazla top
 const MAX_BODY = 4096;
 
@@ -104,7 +109,7 @@ async function createTree(db, body, onCreated) {
   return json({ id, ownerKey }, 201);
 }
 
-// Ağacı herkes görebilir. Doğru cevaplar yalnızca stats içinde, o da ağacın sahibine ve oyunu bitirene gider.
+// Ağacı herkes görebilir. Doğru cevapların hepsi yalnızca stats içinde, o da ağacın sahibine ve oyunu bitirene gider.
 async function treeView(db, tree, token, ownerKey) {
   const { results } = await db.prepare('SELECT token, name, answered, correct, choices FROM balls WHERE tree_id = ? ORDER BY id').bind(tree.id).all();
   const balls = results.map((b, i) => ({
@@ -119,7 +124,7 @@ async function treeView(db, tree, token, ownerKey) {
   const canSee = (!!tree.owner_key && ownerKey === tree.owner_key) || mine?.answered >= QUESTIONS.length;
   return {
     id: tree.id, ownerName: tree.owner_name, total: QUESTIONS.length, balls,
-    you: mine ? { answered: mine.answered, correct: mine.correct } : null,
+    you: mine ? { answered: mine.answered, correct: mine.correct, next: nextRight(tree, mine.answered) } : null,
     ...(canSee && { stats: stats(tree, results, mine) }),
   };
 }
@@ -154,16 +159,19 @@ async function addBall(db, tree, token, body) {
 }
 
 async function answer(db, tree, token, body) {
-  const { q, choice } = body;
+  const { q } = body;
+  const choices = body.choices ?? [body.choice]; // tek "choice": yayın sırasında açık kalan eski sayfalar
   if (!Number.isInteger(q) || q < 0 || q >= QUESTIONS.length) return fail('Geçersiz soru');
-  if (!Number.isInteger(choice) || choice < 0 || choice >= QUESTIONS[q].options.length) return fail('Geçersiz cevap');
-  const right = JSON.parse(tree.answers)[q];
-  const hit = choice === right ? 1 : 0;
+  if (!Array.isArray(choices) || !choices.length || q + choices.length > groupEnd(q) ||
+    !choices.every((c, i) => Number.isInteger(c) && c >= 0 && c < QUESTIONS[q + i].options.length)) return fail('Geçersiz cevap');
+  const right = nextRight(tree, q);
+  const hits = choices.filter((c, i) => c === right[i]).length;
   // Yalnızca sıradaki soru kabul edilir; çift dokunuş ya da geri dönüp yeniden cevaplama sayılmaz.
-  const ball = await db.prepare('UPDATE balls SET answered = answered + 1, correct = correct + ?, choices = choices || ? WHERE tree_id = ? AND token = ? AND answered = ? RETURNING answered, correct')
-    .bind(hit, String(choice), tree.id, token, q).first();
+  const ball = await db.prepare('UPDATE balls SET answered = answered + ?, correct = correct + ?, choices = choices || ? WHERE tree_id = ? AND token = ? AND answered = ? RETURNING answered, correct')
+    .bind(choices.length, hits, choices.join(''), tree.id, token, q).first();
   if (!ball) return fail('Bu soru zaten cevaplandı', 409);
-  return json({ hit: !!hit, answer: right, answered: ball.answered, correct: ball.correct, level: level(ball.correct) });
+  const last = choices.length - 1;
+  return json({ hit: choices[last] === right[last], answer: right[last], answered: ball.answered, correct: ball.correct, level: level(ball.correct), next: nextRight(tree, ball.answered) });
 }
 
 // Soru soru kim ne dedi. Doğru cevapları içerir; kimin göreceğine treeView karar verir.

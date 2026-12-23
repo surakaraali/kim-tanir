@@ -50,7 +50,30 @@ test('arkadaş top asar, bildikçe kat çıkar, aynı soru iki kez sayılmaz', a
   for (let q = 0; q < QUESTIONS.length; q++) await call(e, 'POST', `/api/trees/${id}/answer`, { q, choice: answers[q] }, AHMET);
   const tree = await call(e, 'GET', `/api/trees/${id}`, null, AHMET);
   assert.deepEqual(tree.balls.map((b) => [b.name, b.level, b.done, b.you]), [['Selin', 1, false, false], ['Ahmet', 10, true, true]]);
-  assert.deepEqual(tree.you, { answered: 20, correct: 20 });
+  assert.deepEqual(tree.you, { answered: 20, correct: 20, next: [] });
+});
+
+test('cevaplar 5erli grupla kaydedilir, oyuncuya yalnızca içinde olduğu grup açılır', async () => {
+  const e = env();
+  const { id } = await call(e, 'POST', '/api/trees', { name: 'Şura', answers });
+  const send = (q, choices) => call(e, 'POST', `/api/trees/${id}/answer`, { q, choices }, SELIN);
+  const joined = await call(e, 'POST', `/api/trees/${id}/balls`, { name: 'Selin' }, SELIN);
+  assert.deepEqual(joined.you.next, answers.slice(0, 5));
+  assert.equal((await call(e, 'GET', `/api/trees/${id}`, null, AHMET)).you, null); // katılmayana hiçbiri
+
+  assert.equal((await send(0, answers.slice(0, 6))).status, 400); // gruptan uzun
+  assert.equal((await send(0, [])).status, 400);
+  assert.equal((await send(0, [0, 2])).status, 400); // olmayan şık
+
+  const part = await send(0, [0, 0]); // yarıda bırakıp dönen: 1 doğru, 1 yanlış
+  assert.deepEqual([part.answered, part.correct, part.next], [2, 1, answers.slice(2, 5)]);
+  assert.equal((await send(0, [0, 0])).status, 409); // aynı grup iki kez sayılmaz
+  const rest = await send(2, answers.slice(2, 5));
+  assert.deepEqual([rest.answered, rest.correct, rest.next], [5, 4, answers.slice(5, 10)]);
+  for (const q of [5, 10, 15]) await send(q, answers.slice(q, q + 5));
+  const { you, stats } = await call(e, 'GET', `/api/trees/${id}`, null, SELIN);
+  assert.deepEqual(you, { answered: 20, correct: 19, next: [] });
+  assert.deepEqual(stats.questions[1], { answer: 1, counts: [1, 0], yours: 0 });
 });
 
 test('karşılaştırma: yalnızca sahibi ve bitiren görür, sayılar doğru', async () => {
