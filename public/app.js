@@ -399,8 +399,8 @@ async function treePage(id) {
   app.querySelector('#share')?.addEventListener('click', (e) =>
     share(id, isOwner
       ? L(`${tree.kind === 'love' ? 'Bu yılbaşı ağacını senin için kurdum' : 'Yılbaşı ağacımı kurdum'}. Beni ne kadar tanıyorsun? Bildikçe topun ağacın tepesine tırmansın.`, `${tree.kind === 'love' ? 'I made this New Year tree for you' : 'I made my New Year tree'}. How well do you know me? The more you get right, the higher your ornament climbs.`)
-      : tree.kind === 'love' // sonuç başkalarını yarışa çağırmasın, ağacın sahibine yazılsın
-      ? L(`Seni ${tree.you.correct}/${tree.total} bildim, ${you.level ? `ağacının ${you.level}. katına çıktım` : 'ağacına çıkamadım'}. Bakalım sen beni ne kadar tanıyorsun?`, `I got ${tree.you.correct}/${tree.total} about you and ${you.level ? `reached level ${you.level} of your tree` : "didn't make it onto your tree"}. Now, how well do you know me?`)
+      : tree.kind === 'love' // sonuç ağacın sahibine yazılır; link de onun ağacına gittiği için "beni tanı" demesin
+      ? L(`Seni ${tree.you.correct}/${tree.total} bildim, ${you.level ? `ağacının ${you.level}. katına çıktım` : 'ağacına çıkamadım'}. Topum ağacında, bak:`, `I got ${tree.you.correct}/${tree.total} about you and ${you.level ? `reached level ${you.level} of your tree` : "didn't make it onto your tree"}. My ornament is on your tree, take a look:`)
       : L(`${tree.ownerName} soruyor: Beni ne kadar tanıyorsun? Ben ${tree.you.correct}/${tree.total} bildim, ${you.level ? `ağacın ${you.level}. katına çıktım` : 'ağaca çıkamadım'}. Sen kaçıncı kata çıkabilirsin?`, `${tree.ownerName} asks: How well do you know me? I got ${tree.you.correct}/${tree.total} and ${you.level ? `reached level ${you.level} of the tree` : "didn't make it onto the tree"}. How high can you climb?`), e.currentTarget));
   app.querySelector('#play')?.addEventListener('click', () => { history.pushState(null, '', location.pathname); playPage(tree); });
   app.querySelector('#join')?.addEventListener('submit', async (e) => {
