@@ -135,7 +135,7 @@ function homePage() {
   const mine = owned();
   app.innerHTML = `
     <div class="sky"><h1>${NAME}</h1>${sceneHtml()}${flurry}</div>
-    ${buddy(L('Selam, ben Kartopu. Sen 20 soruyu kendin için cevapla, linki sevdiklerine at. Seni bildikçe topları ağacın tepesine tırmanır.', "Hi, I'm Snowball. Answer 20 questions about yourself and send the link to your favourite people. The better they know you, the higher their ornaments climb."))}
+    ${buddy(L('Selam, ben Kartopu. Sen 20 soruyu kendin için cevapla, linki sevdiklerine at. Seni bildikçe topları ağacın tepesine tırmanır.', "Hi, I'm Snowball. Answer 20 questions about yourself and send the link to people you love. The better they know you, the higher their ornaments climb."))}
     <a class="button primary" href="/kur" data-go>${L('Ağacımı kur', 'Make my tree')}</a>
     ${mine.length ? `<div class="owned"><p class="muted">${L('Kurduğun ağaçlar', 'Trees you made')}</p>${mine.map((t) => `<a href="/a/${t.id}" data-go>${esc(t.name)}${KINDS[t.kind] ? ` · ${KINDS[t.kind].label}` : ''}<span>${L('Ağacı aç', 'Open the tree')}</span></a>`).join('')}</div>` : ''}
     ${foot()}`;
@@ -163,7 +163,7 @@ function kindPage(d) {
   app.innerHTML = `
     <a class="button ghost back" href="/" data-go>${L('← Vazgeç', '← Cancel')}</a>
     <h1 class="section">${L('Bu ağaç kimin için?', 'Who is this tree for?')}</h1>
-    ${buddy(L('Sorular buna göre değişecek. İstersen sonra başkası için de bir ağaç kurarsın.', 'The questions depend on this. You can make another tree for someone else later.'))}
+    ${buddy(L('Sorular buna göre değişecek', 'The questions depend on this'), 'idle', 'small')}
     <div class="kinds">${Object.entries(KINDS).map(([k, v]) => `<button data-kind="${k}">${KIND_PICS[k]}<span><b>${v.label}</b>${v.note}</span></button>`).join('')}</div>`;
   app.querySelector('.kinds').onclick = (e) => {
     const kind = e.target.closest('button')?.dataset.kind;
@@ -182,9 +182,8 @@ function setupPage() {
   const asked = new URLSearchParams(location.search).get('k'); // "sıra sende" düğmesi türü seçili getirir
   if (asked) {
     history.replaceState(null, '', location.pathname);
-    if (KINDS[asked] && d.step === 0) {
-      if (d.kind !== asked) d.answers = [];
-      d.kind = asked;
+    if (Object.keys(KINDS).includes(asked) && d.kind !== asked) { // başka türden yarım kalan ağaç varsa onun sorularıyla sürmesin
+      Object.assign(d, { kind: asked, answers: [], step: 0 });
       saveDraft(d);
     }
   }
@@ -400,6 +399,8 @@ async function treePage(id) {
   app.querySelector('#share')?.addEventListener('click', (e) =>
     share(id, isOwner
       ? L(`${tree.kind === 'love' ? 'Bu yılbaşı ağacını senin için kurdum' : 'Yılbaşı ağacımı kurdum'}. Beni ne kadar tanıyorsun? Bildikçe topun ağacın tepesine tırmansın.`, `${tree.kind === 'love' ? 'I made this New Year tree for you' : 'I made my New Year tree'}. How well do you know me? The more you get right, the higher your ornament climbs.`)
+      : tree.kind === 'love' // sonuç başkalarını yarışa çağırmasın, ağacın sahibine yazılsın
+      ? L(`Seni ${tree.you.correct}/${tree.total} bildim, ${you.level ? `ağacının ${you.level}. katına çıktım` : 'ağacına çıkamadım'}. Bakalım sen beni ne kadar tanıyorsun?`, `I got ${tree.you.correct}/${tree.total} about you and ${you.level ? `reached level ${you.level} of your tree` : "didn't make it onto your tree"}. Now, how well do you know me?`)
       : L(`${tree.ownerName} soruyor: Beni ne kadar tanıyorsun? Ben ${tree.you.correct}/${tree.total} bildim, ${you.level ? `ağacın ${you.level}. katına çıktım` : 'ağaca çıkamadım'}. Sen kaçıncı kata çıkabilirsin?`, `${tree.ownerName} asks: How well do you know me? I got ${tree.you.correct}/${tree.total} and ${you.level ? `reached level ${you.level} of the tree` : "didn't make it onto the tree"}. How high can you climb?`), e.currentTarget));
   app.querySelector('#play')?.addEventListener('click', () => { history.pushState(null, '', location.pathname); playPage(tree); });
   app.querySelector('#join')?.addEventListener('submit', async (e) => {
