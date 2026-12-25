@@ -1,4 +1,4 @@
-import { QUESTIONS } from '../public/questions.js';
+import { QUESTIONS, SETS } from '../public/questions.js';
 import { notifyNewTree } from './notify.js';
 import { checkUsage } from './usage.js';
 
@@ -77,7 +77,7 @@ async function api(request, env, path, ctx) {
 
   const m = path.match(/^\/api\/trees\/([a-z0-9]{8})(\/balls|\/answer|\/stats)?$/);
   if (!m) return fail('Bulunamadı', 404);
-  const tree = await db.prepare('SELECT id, owner_name, answers, owner_key FROM trees WHERE id = ?').bind(m[1]).first();
+  const tree = await db.prepare('SELECT id, owner_name, answers, owner_key, kind FROM trees WHERE id = ?').bind(m[1]).first();
   if (!tree) return fail('Böyle bir ağaç yok', 404);
   const token = request.headers.get('X-Token') ?? '';
 
@@ -97,14 +97,16 @@ async function api(request, env, path, ctx) {
 async function createTree(db, body, onCreated) {
   const name = cleanName(body?.name);
   const answers = body?.answers;
+  const kind = body?.kind ?? 'friends'; // yayın sırasında açık kalan eski sayfalar tür göndermez
   if (!name) return fail('Adını yaz');
   const valid = Array.isArray(answers) && answers.length === QUESTIONS.length &&
     answers.every((a, i) => Number.isInteger(a) && a >= 0 && a < QUESTIONS[i].options.length);
   if (!valid) return fail('Her soruya bir cevap seç');
+  if (!Object.keys(SETS).includes(kind)) return fail('Geçersiz istek');
   const id = newId();
   const ownerKey = crypto.randomUUID(); // yalnızca kuranın tarayıcısında durur, karşılaştırmayı açar
-  await db.prepare('INSERT INTO trees (id, owner_name, answers, owner_key, created_at) VALUES (?, ?, ?, ?, ?)')
-    .bind(id, name, JSON.stringify(answers), ownerKey, Date.now()).run();
+  await db.prepare('INSERT INTO trees (id, owner_name, answers, owner_key, kind, created_at) VALUES (?, ?, ?, ?, ?, ?)')
+    .bind(id, name, JSON.stringify(answers), ownerKey, kind, Date.now()).run();
   onCreated?.();
   return json({ id, ownerKey }, 201);
 }
@@ -123,7 +125,7 @@ async function treeView(db, tree, token, ownerKey) {
   const mine = results.find((b) => b.token === token);
   const canSee = (!!tree.owner_key && ownerKey === tree.owner_key) || mine?.answered >= QUESTIONS.length;
   return {
-    id: tree.id, ownerName: tree.owner_name, total: QUESTIONS.length, balls,
+    id: tree.id, ownerName: tree.owner_name, kind: tree.kind, total: QUESTIONS.length, balls,
     you: mine ? { answered: mine.answered, correct: mine.correct, next: nextRight(tree, mine.answered) } : null,
     ...(canSee && { stats: stats(tree, results, mine) }),
   };

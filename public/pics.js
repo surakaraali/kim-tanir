@@ -1,5 +1,5 @@
 import { L } from '/i18n.js';
-// Her şıkkın küçük çizimi (viewBox 0 0 64 64), QUESTIONS ile aynı sırada: [soru][şık].
+// Her şıkkın küçük çizimi (viewBox 0 0 64 64), questions.js'teki listelerle aynı sırada: [soru][şık].
 const O = '#3a2f2a';
 const S = `stroke="${O}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"`;
 const T = (x, y, size, fill, text) => `<text x="${x}" y="${y}" font-size="${size}" font-weight="700" fill="${fill}" text-anchor="middle">${text}</text>`;
@@ -11,7 +11,7 @@ const tulip = 'M22 14h20l-3 14q-3 6 0 12l2 8q1 3-3 3H26q-4 0-3-3l2-8q3-6 0-12z';
 const simitHole = 'M12 34a20 20 0 1 0 40 0a20 20 0 1 0-40 0zM24 34a8 8 0 1 0 16 0a8 8 0 1 0-16 0z';
 const diamond = (x, y) => `<path d="M${x} ${y - 10}l10 10-10 10-10-10z" fill="#e3a94a" ${S}/><path d="M${x - 6} ${y - 1}h12M${x - 4} ${y + 3}h8" stroke="#b77a2a" stroke-width="1.4"/><circle cx="${x}" cy="${y - 4}" r="2.2" fill="#7bbf5a"/>`;
 
-const PICS = [
+const FRIENDS = [
   [ // Yaz / Kış
     `<g ${S}>${around(8, (a) => `<path transform="rotate(${a} 32 32)" d="M32 5v8"/>`)}</g><circle cx="32" cy="32" r="13" fill="#ffc93c" ${S}/><circle cx="27.5" cy="29.5" r="1.7" fill="${O}"/><circle cx="36.5" cy="29.5" r="1.7" fill="${O}"/><path d="M27 35q5 4.5 10 0" fill="none" ${S}/>`,
     `<g fill="none" stroke="#4a90c8" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round">${around(6, (a) => `<path transform="rotate(${a} 32 32)" d="M32 32V7M25.5 12.5L32 19l6.5-6.5M28 23l4 4 4-4"/>`)}</g><circle cx="32" cy="32" r="3.5" fill="#4a90c8"/>`,
@@ -94,4 +94,189 @@ const PICS = [
   ],
 ];
 
-export const pic = (q, c) => `<span class="pic" aria-hidden="true"><svg viewBox="0 0 64 64">${PICS[q]?.[c] ?? ''}</svg></span>`;
+// Sevgili ve aile sorularının ortak parçaları
+const heart = (x, y, k = 1, fill = '#e74c3c') => `<path transform="translate(${x} ${y}) scale(${k})" d="M0 10C-4 6-12 1-12-5-12-11-4-12 0-6 4-12 12-11 12-5 12 1 4 6 0 10Z" fill="${fill}" stroke="${O}" stroke-width="${2.2 / k}" stroke-linejoin="round"/>`;
+const EYES = {
+  open: (x, y, r) => `<circle cx="${x - r * 0.36}" cy="${y - r * 0.12}" r="${r * 0.12}" fill="${O}"/><circle cx="${x + r * 0.36}" cy="${y - r * 0.12}" r="${r * 0.12}" fill="${O}"/>`,
+  shut: (x, y, r) => [-0.4, 0.4].map((d) => `<path d="M${x + d * r - r * 0.2} ${y - r * 0.12}q${r * 0.2} ${r * 0.2} ${r * 0.4} 0" fill="none" ${S}/>`).join(''),
+  happy: (x, y, r) => [-0.4, 0.4].map((d) => `<path d="M${x + d * r - r * 0.2} ${y - r * 0.05}q${r * 0.2} ${-r * 0.3} ${r * 0.4} 0" fill="none" ${S}/>`).join(''),
+};
+const MOUTHS = {
+  smile: (x, y, r) => `<path d="M${x - r * 0.4} ${y + r * 0.3}q${r * 0.4} ${r * 0.4} ${r * 0.8} 0" fill="none" ${S}/>`,
+  sad: (x, y, r) => `<path d="M${x - r * 0.35} ${y + r * 0.55}q${r * 0.35} ${-r * 0.35} ${r * 0.7} 0" fill="none" ${S}/>`,
+  flat: (x, y, r) => `<path d="M${x - r * 0.3} ${y + r * 0.42}h${r * 0.6}" ${S}/>`,
+  laugh: (x, y, r) => `<path d="M${x - r * 0.5} ${y + r * 0.2}h${r}q${-r * 0.1} ${r * 0.55} ${-r * 0.5} ${r * 0.55}t${-r * 0.5} ${-r * 0.55}z" fill="#a33a3a" ${S}/>`,
+};
+const face = (x, y, r, fill, eyes, mouth) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}" ${S}/>${EYES[eyes](x, y, r)}${MOUTHS[mouth]?.(x, y, r) ?? ''}`;
+const bubble = (x, y, w, h, fill) => `<path d="M${x + 5} ${y}h${w - 10}q5 0 5 5v${h - 10}q0 5-5 5H${x + 14}l-7 6v-6h-2q-5 0-5-5v-${h - 10}q0-5 5-5z" fill="${fill}" ${S}/>`;
+const SUN = '#ffd166';
+const moon = `<path d="M52 4a9 9 0 1 0 9 13 7 7 0 1 1-9-13z" fill="#ffe08a" ${S} stroke-width="1.6"/>`;
+const calendar = `<rect x="8" y="12" width="48" height="46" rx="5" fill="#fff" ${S}/><path d="M8 24V17a5 5 0 0 1 5-5h38a5 5 0 0 1 5 5v7z" fill="#e74c3c" ${S}/><path d="M20 7v9M44 7v9" ${S} stroke-width="3"/>`;
+const frame = `<rect x="6" y="8" width="52" height="48" rx="3" fill="#c9883f" ${S}/><rect x="12" y="14" width="40" height="36" fill="#cfe6f7" ${S} stroke-width="1.6"/>`;
+const gift = `<rect x="12" y="31" width="40" height="27" rx="2" fill="#2f9e5b" ${S}/><path d="M29 31h6v27h-6z" fill="${SUN}" ${S} stroke-width="1.6"/>`;
+const pot = `<path d="M22 6q-3 4 0 7t0 7M32 4q-3 4 0 8t0 8M42 6q-3 4 0 7t0 7" fill="none" stroke="#b9a99a" stroke-width="2.4" stroke-linecap="round"/><path d="M11 36H5M53 36h6" ${S} stroke-width="4"/><path d="M11 30h42v19a8 8 0 0 1-8 8H19a8 8 0 0 1-8-8z" fill="#e74c3c" ${S}/><rect x="8" y="25" width="48" height="6" rx="3" fill="#f27a6c" ${S}/><path d="M18 38v9" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity=".6"/>`;
+const taste = `${face(27, 35, 21, SUN, 'happy', '')}<path d="M18 42q9 7 17 0l-2 8q-5 4-9 0z" fill="#f2788a" ${S}/><path d="M36 47l20-20" ${S} stroke-width="4"/><ellipse transform="rotate(-45 35 48)" cx="35" cy="48" rx="7" ry="4.6" fill="#c9883f" ${S}/>${sparkle(54, 11, 5, '#ffb347')}`;
+
+const LOVE = [
+  [ // Kahve içmeye / Akşam yemeğine
+    FRIENDS[1][1],
+    `<ellipse cx="32" cy="54" rx="28" ry="6" fill="#e74c3c" ${S}/><rect x="28.5" y="24" width="7" height="27" fill="#fff6e6" ${S}/><path d="M32 6q7 9 0 14q-7-5 0-14z" fill="#ffb347" ${S}/><path d="M32 20v4" ${S}/>${[13, 51].map((x) => `<path d="M${x - 7} 25h14q0 12-7 13t-7-13z" fill="#fff" ${S}/><path d="M${x - 6} 30h12q-1.500 7-6 7.500t-6-7.500z" fill="#a8324a"/><path d="M${x} 38v13M${x - 5} 52h10" ${S}/>`).join('')}`,
+  ],
+  [FRIENDS[6][0], FRIENDS[9][1]], // Anında açarım / Biraz bekletirim
+  [ // Açık açık söylerim / Anlamanı beklerim
+    `${bubble(6, 6, 52, 42, '#fff')}${heart(32, 28, 1.25)}`,
+    `${face(24, 43, 17, SUN, 'open', 'flat')}<circle cx="39" cy="26" r="2.600" fill="#fff" ${S} stroke-width="1.6"/><path d="M40 20a7 7 0 0 1 1-13q8-7 14 0a7 7 0 0 1 0 13z" fill="#fff" ${S}/>${heart(48, 14, 0.42)}`,
+  ],
+  [ // Susarım / Hemen konuşurum
+    `${face(32, 32, 24, SUN, 'open', '')}<path d="M20 43h24M23 40v6M28 40v6M33 40v6M38 40v6" ${S}/><path d="M44 43l5 6" ${S}/><rect x="46" y="47" width="6" height="8" rx="2" fill="#b9c3d0" ${S} stroke-width="1.6"/>`,
+    `${bubble(4, 5, 36, 24, '#7cc7ff')}${bubble(22, 30, 38, 22, '#ffa3d1')}<path d="M11 14h20M11 21h13M29 38h23M29 45h15" stroke="#fff" stroke-width="3" stroke-linecap="round"/>`,
+  ],
+  [ // Belli ederim / "Yok bir şey" derim
+    `${face(32, 35, 23, '#9bcf7a', 'open', 'sad')}<path d="M18 24l10 5M46 24l-10 5" ${S} stroke-width="3"/><path d="M14 9q-3-3 0-6M32 8q-3-3 0-6M50 9q-3-3 0-6" fill="none" stroke="#e74c3c" stroke-width="2.4" stroke-linecap="round"/>`,
+    `${face(22, 43, 17, SUN, 'open', 'flat')}${bubble(28, 5, 33, 19, '#fff')}<g fill="${O}"><circle cx="37" cy="14.500" r="2.200"/><circle cx="44.500" cy="14.500" r="2.200"/><circle cx="52" cy="14.500" r="2.200"/></g>`,
+  ],
+  [ // Romantik / Korku
+    `<rect x="7" y="26" width="50" height="31" rx="4" fill="#3d4a66" ${S}/><path d="M7 26l-2-9 48-12 2.400 9z" fill="#fff" ${S}/><path d="M14 15l6 7M26 12l6 7M38 9l6 7" ${S} stroke-width="4"/>${heart(32, 42, 0.95)}`,
+    `<path d="M12 56V30a20 22 0 0 1 40 0v26l-6.700-6-6.600 6-6.700-6-6.700 6-6.600-6z" fill="#fff" ${S}/><ellipse cx="25" cy="28" rx="3.200" ry="4.600" fill="${O}"/><ellipse cx="39" cy="28" rx="3.200" ry="4.600" fill="${O}"/><ellipse cx="32" cy="39" rx="3.600" ry="5" fill="${O}"/>`,
+  ],
+  [ // Hemen seçerim / "Fark etmez" derim
+    `<path d="M10 9l22 5 22-5v44l-22 5-22-5z" fill="#fff6e6" ${S}/><path d="M32 14v44" ${S}/><path d="M16 21l10 2M16 29l10 2M16 37l10 2" stroke="#c9b9a0" stroke-width="2.400" stroke-linecap="round"/><circle cx="43" cy="33" r="8.500" fill="#2f9e5b" ${S}/><path d="M39 33l3 3 5.500-6" stroke="#fff" stroke-width="2.400" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`,
+    `${face(32, 27, 18, SUN, 'open', 'flat')}<path d="M14 56q-9-3-10-13M50 56q9-3 10-13" fill="none" ${S} stroke-width="5"/><path d="M4 43l-1-5M4 43l4-4M60 43l1-5M60 43l-4-4" ${S} stroke-width="2.600"/>${T(32, 59, 15, '#7b8797', '?')}`,
+  ],
+  [ // Üç kıyafet denerim / 5 dakikada çıkarım
+    `<path d="M4 13h56" ${S} stroke-width="3"/>${[[14, '#7cc7ff'], [50, '#9be29f'], [32, '#ff7fae']].map(([x, c]) => `<path d="M${x} 13v5l-6 5h12l-6-5" fill="none" ${S}/><path d="M${x - 6} 23h12l-1.500 10 6.500 21h-22l6.500-21z" fill="${c}" ${S}/>`).join('')}`,
+    `<path d="M28 5h8v7h-8zM49 15l4 4" fill="#b9c3d0" ${S} stroke-width="2.800"/><circle cx="32" cy="35" r="23" fill="#4fa3d9" ${S}/><circle cx="32" cy="35" r="17" fill="#fff" ${S}/>${T(32, 43, 23, '#e74c3c', '5')}`,
+  ],
+  [ // Çiçek / El yazısı mektup
+    `<path d="M32 34L22 22M32 34V16M32 34l11-12" stroke="#4caf50" stroke-width="3" stroke-linecap="round"/>${[[19, 19, '#ff7fae'], [45, 19, '#ffd166'], [32, 12, '#e74c3c']].map(([x, y, c]) => `${around(5, (a) => `<circle transform="rotate(${a} ${x} ${y})" cx="${x}" cy="${y - 5}" r="4.200" fill="${c}" ${S} stroke-width="1.400"/>`)}<circle cx="${x}" cy="${y}" r="3" fill="#fff6e6"/>`).join('')}<path d="M14 30h36L36 60h-8z" fill="#e3c7a0" ${S}/><path d="M23 46h18" stroke="#e74c3c" stroke-width="4"/>`,
+    `<path d="M14 6h36v34H14z" fill="#fff" ${S}/><path d="M20 14q3-3 6 0t6 0 6 0 6 0M20 21q3-3 6 0t6 0 6 0" fill="none" stroke="#4a90c8" stroke-width="2" stroke-linecap="round"/><path d="M5 26l27 18 27-18v32H5z" fill="#f7b6c4" ${S}/><path d="M5 58l20-18M59 58L39 40" ${S}/>${heart(32, 46, 0.6)}`,
+  ],
+  [ // Gün batımı / Yağmurda yürümek
+    `<rect x="4" y="8" width="56" height="48" rx="6" fill="#ffb37a" ${S}/><circle cx="32" cy="36" r="13" fill="#ff6b5e" ${S}/><path d="M4 37h56v13a6 6 0 0 1-6 6H10a6 6 0 0 1-6-6z" fill="#4f7fb8" ${S}/><path d="M25 43h14M21 49h22" stroke="#ffb37a" stroke-width="2.600" stroke-linecap="round"/><path d="M12 18q3-3 5 0q2-3 5 0" fill="none" ${S} stroke-width="1.800"/>`,
+    `<path d="M32 28v24q0 6 5 6t5-5" fill="none" ${S} stroke-width="3"/><path d="M6 31a26 24 0 0 1 52 0q-4.400-4-8.700 0-4.300-4-8.600 0-4.400-4-8.700 0-4.300-4-8.700 0-4.300-4-8.600 0-4.400-4-8.700 0z" fill="#e74c3c" ${S}/><path d="M12 41l-2 6M22 40l-2 6M52 41l-2 6M20 53l-2 5M54 54l-1.500 4" stroke="#4fa3d9" stroke-width="2.600" stroke-linecap="round"/>`,
+  ],
+  [ // Montunu alırım / "Üşümedim" derim
+    `<path d="M22 9h20l13 9 4 32-10 2-2-19v26H17V33l-2 19-10-2 4-32z" fill="#2d6f8e" ${S}/><path d="M22 9l10 11L42 9" fill="#f2d49b" ${S}/><path d="M32 20v39" ${S}/><circle cx="36" cy="32" r="1.600" fill="${SUN}"/><circle cx="36" cy="42" r="1.600" fill="${SUN}"/>`,
+    `${face(32, 35, 20, '#a9d6f5', 'open', '')}<path d="M22 45l3.300-3 3.300 3 3.400-3 3.300 3 3.400-3 3.300 3" fill="none" ${S}/><path d="M6 27q-4 4 0 8t0 8M58 27q4 4 0 8t0 8" fill="none" stroke="#4a90c8" stroke-width="2.600" stroke-linecap="round"/>${sparkle(14, 11, 5, '#4a90c8')}${sparkle(50, 11, 5, '#4a90c8')}`,
+  ],
+  [ // Asla unutmam / Telefon hatırlatır
+    `${calendar}${heart(32, 42, 1.05)}`,
+    `${phone}<path d="M23 39q3-2 3-9a5 5 0 0 1 10 0q0 7 3 9z" fill="${SUN}" ${S} stroke-width="1.800"/><circle cx="31" cy="42" r="2" fill="${O}"/><path d="M50 15q6 7 0 14M56 10q9 12 0 24M9 15q-5 7 0 14" fill="none" stroke="#e74c3c" stroke-width="2.600" stroke-linecap="round"/>`,
+  ],
+  [ // Sana yazarım / Dizi izlerim
+    `${phone}<rect x="22" y="16" width="12" height="7" rx="3.500" fill="#c7d3e3"/><rect x="22" y="27" width="16" height="8" rx="4" fill="#ff7fae"/><rect x="26" y="39" width="12" height="7" rx="3.500" fill="#ff7fae"/>${heart(49, 40, 0.7)}${moon}`,
+    FRIENDS[13][1],
+  ],
+  [ // Her durak planlı / Yol nereye götürürse
+    `<path d="M5 14l18-6 18 6 18-6v42l-18 6-18-6-18 6z" fill="#dff0d0" ${S}/><path d="M23 8v42M41 14v42" ${S} stroke-width="1.600"/><path d="M12 43q7-12 14-7t12-5 9-9" fill="none" stroke="#e74c3c" stroke-width="2.600" stroke-dasharray="4 4" stroke-linecap="round"/><circle cx="12" cy="43" r="3" fill="#e74c3c"/><path d="M48 27q-7-8-7-13a7 7 0 0 1 14 0q0 5-7 13z" fill="#e74c3c" ${S}/><circle cx="48" cy="14" r="2.400" fill="#fff"/>`,
+    `<circle cx="32" cy="33" r="26" fill="#c9883f" ${S}/><circle cx="32" cy="33" r="20" fill="#fff6e6" ${S}/><path d="M32 15v4M32 47v4M14 33h4M46 33h4" ${S}/><path d="M43 21l-7 16-15 8 7-16z" fill="#fff" ${S}/><path d="M43 21l-7 16-8-8z" fill="#e74c3c" ${S}/>`,
+  ],
+  [ // Adımla / Tatlı bir lakapla
+    `<path d="M32 4v12" ${S} stroke-width="3"/><rect x="6" y="15" width="52" height="40" rx="6" fill="#4fa3d9" ${S}/><rect x="11" y="27" width="42" height="22" rx="3" fill="#fff"/><path d="M17 42q4-13 7-6t7-3 6 4 10-1" fill="none" ${S} stroke-width="2.600"/><path d="M26 21h12" stroke="#fff" stroke-width="3" stroke-linecap="round"/>`,
+    `<path d="M13 23h38q7 8 5 20t-10 15H18Q10 55 8 43t5-20z" fill="#ffb347" ${S}/><rect x="11" y="13" width="42" height="10" rx="4" fill="#fff6e6" ${S}/><path d="M15 23q2 10 6 3t6 5 6-6 6 4 8-6z" fill="${SUN}" ${S} stroke-width="1.600"/>${heart(32, 43, 0.85)}`,
+  ],
+  [pot, taste], // Ben pişiririm / Ben tadına bakarım
+  [ // Seni dansa çekerim / Oturup dinlerim
+    `<path d="M32 2v10" ${S}/><circle cx="32" cy="32" r="20" fill="#c9b6f2" ${S}/><path d="M13 26h38M13 38h38M32 12q-14 20 0 40M32 12q14 20 0 40" fill="none" ${S} stroke-width="1.600"/><path d="M24 27h6v10h-6z" fill="#fff"/><path d="M35 15h6v10h-6z" fill="${SUN}"/><path d="M42 39h6l-4 7h-4z" fill="#ff7fae"/>${sparkle(8, 13, 6, SUN)}${sparkle(56, 53, 6, '#ff7fae')}${sparkle(9, 54, 4, '#7cc7ff')}`,
+    `${face(32, 36, 19, SUN, 'shut', 'smile')}<path d="M12 36V32a20 20 0 0 1 40 0v4" fill="none" ${S} stroke-width="4"/><rect x="7" y="31" width="9" height="15" rx="4" fill="#e74c3c" ${S}/><rect x="48" y="31" width="9" height="15" rx="4" fill="#e74c3c" ${S}/><path d="M55 20V7l6-2v11" fill="none" ${S}/><circle cx="53" cy="20" r="2.600" fill="${O}"/>`,
+  ],
+  [ // Sesli mesaj atarım / Destan yazarım
+    `<rect x="22" y="5" width="20" height="33" rx="10" fill="#4caf50" ${S}/><path d="M28 14h8M28 20h8M28 26h8" stroke="#fff" stroke-width="2.400" stroke-linecap="round"/><path d="M14 28a18 18 0 0 0 36 0M32 46v12M23 58h18" fill="none" ${S} stroke-width="3"/><path d="M6 20v12M58 20v12" stroke="#4caf50" stroke-width="3" stroke-linecap="round"/>`,
+    `<path d="M14 11q0-6 6-6h32q-6 0-6 6v42q0 6-6 6H8q6 0 6-6z" fill="#fff6e6" ${S}/><path d="M52 5q6 0 6 6H46q0-6 6-6zM8 59q-6 0-6-6h12" fill="#e3c7a0" ${S}/><path d="M20 15h20M20 22h20M20 29h17M20 36h20M20 43h18M20 50h12" stroke="#7b8797" stroke-width="2.400" stroke-linecap="round"/>`,
+  ],
+  [ // Evde film izleyelim / Dışarıda kutlayalım
+    `<g fill="#fff6e6" ${S}><circle cx="20" cy="20" r="7"/><circle cx="44" cy="20" r="7"/><circle cx="32" cy="14" r="8"/><circle cx="27" cy="23" r="6"/><circle cx="38" cy="23" r="6"/></g><path d="M11 25h42l-6 34H17z" fill="#fff" ${S}/><path d="M18 25h7l2.500 34h-6.800zM39 25h7l-2.700 34h-6.800z" fill="#e74c3c"/><path d="M11 25h42l-6 34H17z" fill="none" ${S}/>`,
+    FRIENDS[14][1],
+  ],
+  [ // Sana sarılırım / Dilek tutarım
+    `<path d="M4 60q0-17 15-17h26q15 0 15 17z" fill="#e85d75" ${S}/><path d="M32 60q0-17 13-17q15 0 15 17z" fill="#4fa3d9" ${S}/>${face(23, 32, 12, SUN, 'happy', 'smile')}${face(42, 32, 12, '#ffd9b8', 'happy', 'smile')}<path d="M52 51q-13 8-27 2" fill="none" stroke="#ffd9b8" stroke-width="5" stroke-linecap="round"/>${heart(32, 11, 0.65)}`,
+    `<path d="M4 52Q18 40 30 32M4 38q10-7 18-11M16 58q10-9 21-17" fill="none" stroke="#ffb347" stroke-width="3" stroke-linecap="round"/><path d="M42 6l5 11 12 1.500-9 8 2.500 12L42 32.500 31.500 38.500 34 26.500l-9-8L37 17z" fill="${SUN}" ${S}/>`,
+  ],
+];
+
+const FAMILY = [
+  [ // Odamda / Mutfakta
+    `<path d="M6 14v44M58 32v26" ${S} stroke-width="4"/><rect x="6" y="38" width="52" height="13" rx="2" fill="#fff" ${S}/><path d="M24 38q0-9 9-9h17q8 0 8 9v8H24z" fill="#7c9fe0" ${S}/><rect x="9" y="29" width="15" height="10" rx="4" fill="#fff" ${S}/>${moon}`,
+    `<rect x="14" y="4" width="36" height="54" rx="5" fill="#d5ecf2" ${S}/><path d="M14 24h36M20 11v8M20 30v11" ${S} stroke-width="3"/><path d="M20 58v3M44 58v3" ${S} stroke-width="3"/>${heart(39, 14, 0.4)}<rect x="31" y="31" width="13" height="10" fill="${SUN}" ${S} stroke-width="1.600"/>`,
+  ],
+  [FRIENDS[10][0], FRIENDS[19][1]], // Erkenden hazırım / Zorla uyanırım
+  [ // Sadece okurum / Çiçekli günaydın atarım
+    FRIENDS[8][0],
+    `${phone}<path d="M30 46V32" stroke="#4caf50" stroke-width="3"/><path d="M30 42q6-1 7-6q-6 0-7 6z" fill="#4caf50"/>${around(6, (a) => `<circle transform="rotate(${a} 30 25)" cx="30" cy="19.500" r="3.600" fill="#ff7fae" ${S} stroke-width="1.200"/>`)}<circle cx="30" cy="25" r="3.200" fill="${SUN}"/><circle cx="52" cy="13" r="6" fill="${SUN}" ${S}/>${around(8, (a) => `<path transform="rotate(${a} 52 13)" d="M52 4V2" ${S} stroke-width="1.800"/>`)}`,
+  ],
+  [ // Uslu / Yaramaz
+    `<ellipse cx="32" cy="8" rx="13" ry="4" fill="none" stroke="#f2c14e" stroke-width="3.400"/>${face(32, 37, 21, '#ffd9b8', 'happy', 'smile')}<circle cx="19" cy="42" r="3" fill="#f2a0a0"/><circle cx="45" cy="42" r="3" fill="#f2a0a0"/>`,
+    `<path d="M32 60V38M32 38Q17 34 17 14M32 38q15-4 15-24" fill="none" stroke="${O}" stroke-width="9" stroke-linecap="round"/><path d="M32 60V38M32 38Q17 34 17 14M32 38q15-4 15-24" fill="none" stroke="#a0693a" stroke-width="5" stroke-linecap="round"/><path d="M17 15l12 10M47 15L35 25" stroke="#e74c3c" stroke-width="3.400" stroke-linecap="round"/><circle cx="32" cy="25" r="5" fill="#8796ab" ${S}/>`,
+  ],
+  [ // Yaprak sarma / Mantı
+    `<ellipse cx="32" cy="45" rx="29" ry="13" fill="#fff" ${S}/>${[[17, 40], [31, 40], [45, 40], [24, 31], [38, 31]].map(([x, y]) => `<rect x="${x - 7}" y="${y - 4.500}" width="15" height="9.500" rx="4.700" fill="#6f8f3a" ${S}/><path d="M${x - 2} ${y - 4}l3 8.500M${x + 3} ${y - 4}l2 7" stroke="#4e6a25" stroke-width="1.400"/>`).join('')}<path d="M44 24a8 8 0 0 1 14 7z" fill="#ffe066" ${S}/>`,
+    `<path d="M4 32h56q-2 25-28 25T4 32z" fill="#4fa3d9" ${S}/><ellipse cx="32" cy="32" rx="28" ry="10" fill="#fff" ${S}/>${[[19, 31], [32, 28], [45, 31], [27, 36], [39, 36]].map(([x, y]) => `<path d="M${x - 5} ${y + 3}l1-6 4-2.500 4 2.500 1 6z" fill="#f2d49b" ${S} stroke-width="1.400"/>`).join('')}<path d="M14 33q8 5 15-1t14 2 8-3" fill="none" stroke="#e2512f" stroke-width="2.800" stroke-linecap="round"/>`,
+  ],
+  [ // Hemen yıkarım / Ortadan kaybolurum
+    `<ellipse cx="32" cy="50" rx="25" ry="7" fill="#c7d3e3" ${S}/><ellipse cx="32" cy="43" rx="25" ry="7" fill="#fff" ${S}/><ellipse cx="32" cy="36" rx="25" ry="7" fill="#fff" ${S}/><rect x="20" y="19" width="26" height="14" rx="3" fill="${SUN}" ${S}/><path d="M20 24h26" stroke="#4caf50" stroke-width="5"/><path d="M20 19h26v14H20z" fill="none" ${S}/><g fill="#d8f0ff" ${S} stroke-width="1.600"><circle cx="12" cy="20" r="5"/><circle cx="53" cy="15" r="6"/><circle cx="28" cy="9" r="4"/><circle cx="56" cy="29" r="3"/></g>`,
+    `<path d="M41 11q9 0 9 11v29l-4.500-4-4.500 4-4.500-4-4.500 4V22q0-11 9-11z" fill="none" ${S} stroke-dasharray="4 4"/><g fill="#dfe6ee" ${S}><circle cx="13" cy="50" r="7"/><circle cx="24" cy="53" r="6"/><circle cx="17" cy="41" r="5"/></g><path d="M4 18h16M8 26h14M3 33h8" stroke="#b9c3d0" stroke-width="2.800" stroke-linecap="round"/>`,
+  ],
+  [ // Dizi / Maç
+    `<path d="M22 4l10 9 10-9" fill="none" ${S}/><rect x="5" y="13" width="54" height="38" rx="5" fill="#3d4a66" ${S}/><rect x="10" y="18" width="44" height="28" rx="2" fill="#ffd9e6"/>${heart(32, 33, 0.9)}<path d="M18 51l-3 7M46 51l3 7" ${S} stroke-width="3"/>`,
+    `<circle cx="32" cy="32" r="25" fill="#fff" ${S}/><path d="M32 22l9.500 7-3.600 11H26.100l-3.600-11z" fill="${O}"/><path d="M32 22V9M41.500 29l13-4M37.900 40l8 11M26.100 40l-8 11M22.500 29l-13-4" ${S}/><path d="M25 8.500l7 4 7-4M55.500 23l-3 8 4 6M48 50.500l-8 .5-3 5.500M16 50.500l8 .5 3 5.500M8.500 23l3 8-4 6" fill="none" ${S}/>`,
+  ],
+  [ // Yanlarında otururum / Odama kaçarım
+    `<path d="M12 34V22q0-8 8-8h24q8 0 8 8v12" fill="#f0a04b" ${S}/><path d="M32 14v22" ${S} stroke-width="1.600"/><path d="M3 34q0-6 6-6t6 6v5h34v-5q0-6 6-6t6 6v15q0 3-3 3H6q-3 0-3-3z" fill="#e08a35" ${S}/><path d="M10 52v6M54 52v6" ${S} stroke-width="3.400"/>${heart(32, 5.500, 0.4)}`,
+    `<rect x="24" y="5" width="32" height="54" fill="#3d4a66" ${S}/><path d="M24 5l22 6v48H24z" fill="#a0693a" ${S}/><circle cx="41" cy="34" r="2.400" fill="${SUN}"/><path d="M4 59h56" ${S}/><path d="M3 33h15M12 26l7 7-7 7" fill="none" stroke="#e74c3c" stroke-width="3.600" stroke-linecap="round" stroke-linejoin="round"/>`,
+  ],
+  [ // İlk çalışta açarım / Sonra ben ararım
+    `${phone}<circle cx="30" cy="31" r="8.500" fill="#2f9e5b"/><path d="M26 27q-1 8 8 8l1-2.500-3-1.300-1.200 1.200q-2-1-2.500-2.500l1.200-1.200-1.200-2.700z" fill="#fff"/><path d="M50 21q6 10 0 20M56 16q9 15 0 30M10 21q-5 10 0 20" fill="none" stroke="#2f9e5b" stroke-width="2.600" stroke-linecap="round"/>`,
+    `${phone}<path d="M23 25l7 7 8-8M23 32v-7h7" fill="none" stroke="#e74c3c" stroke-width="2.800" stroke-linecap="round" stroke-linejoin="round"/><path d="M24 41h12" stroke="#c7d3e3" stroke-width="3" stroke-linecap="round"/><circle cx="46" cy="10" r="9" fill="#e74c3c" ${S}/>${T(46, 13.5, 10, '#fff', '3')}`,
+  ],
+  [ // Haber veririm / Sessizce girerim
+    FRIENDS[6][0],
+    `${moon}<path d="M9 13h16v21q9 2 13 8 3 6-4 6H17q-8 0-8-8z" fill="#e85d75" ${S}/><path d="M9 13h16v7H9z" fill="#fff" ${S}/><path d="M34 48q4-2 3-7" fill="none" ${S}/><path d="M12 56h6M24 56h6M36 56h6" stroke="#b9c3d0" stroke-width="2.800" stroke-linecap="round"/>${T(50, 42, 12, '#7b8797', L('şşt', 'shh'))}`,
+  ],
+  [ // Kameraya gülerim / Gözüm kapalı çıkar
+    `${frame}${face(32, 32, 14, SUN, 'open', 'laugh')}`,
+    `${frame}${face(32, 32, 14, SUN, 'shut', 'flat')}<path d="M50 4l-3 5h5l-3 5" fill="none" stroke="#ffb347" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"/>`,
+  ],
+  [ // Ben yerim / Bölüşürüm
+    `<ellipse cx="32" cy="53" rx="28" ry="7" fill="#fff" ${S}/><path d="M9 33l37-15q9 5 9 15v17H9z" fill="#ffe0b0" ${S}/><path d="M9 33l37-15q9 5 9 15z" fill="#ff9fc0" ${S}/><path d="M9 41h46" stroke="#e74c3c" stroke-width="3.400"/><circle cx="40" cy="17" r="5" fill="#e74c3c" ${S}/><path d="M40 12q1-5 5-6" fill="none" ${S} stroke-width="1.600"/>`,
+    `${[[4, 24], [32, 40]].map(([x, y]) => `<ellipse cx="${x + 14}" cy="${y + 15}" rx="15" ry="4.500" fill="#fff" ${S}/><path d="M${x + 3} ${y + 2}l17-7q5 2 5 7v11H${x + 3}z" fill="#ffe0b0" ${S}/><path d="M${x + 3} ${y + 2}l17-7q5 2 5 7z" fill="#ff9fc0" ${S}/><path d="M${x + 3} ${y + 7}h22" stroke="#e74c3c" stroke-width="2.200"/>`).join('')}${heart(47, 17, 0.6)}`,
+  ],
+  [ // Kendim tamir ederim / Birini çağırırım
+    `<g transform="rotate(45 32 32)"><path d="M27 20a11 11 0 0 1-2-17v9h14V3a11 11 0 0 1-2 17v32a5 5 0 0 1-10 0z" fill="#b9c3d0" ${S}/><circle cx="32" cy="52" r="1.800" fill="${O}"/></g><g transform="rotate(-45 32 32)"><path d="M30 4h4v28h-4z" fill="#dfe6ee" ${S}/><rect x="26" y="32" width="12" height="27" rx="5" fill="#e74c3c" ${S}/></g>`,
+    `<path d="M13 9l10-3 6 14-7 5q4 11 14 16l6-7 14 7-4 11q-3 5-9 4Q14 48 9 18q0-6 4-9z" fill="#2f9e5b" ${S}/><path d="M38 17q8 2 10 10M40 7q15 3 18 18" fill="none" stroke="#2f9e5b" stroke-width="3" stroke-linecap="round"/>`,
+  ],
+  [ // Derli toplu / Savaş alanı
+    `<path d="M5 54h54" ${S} stroke-width="4"/>${[[9, 16, 38, '#e74c3c'], [19, 20, 34, '#ffd166'], [29, 14, 40, '#4fa3d9'], [39, 22, 32, '#4caf50']].map(([x, y, h, c]) => `<rect x="${x}" y="${y}" width="9" height="${h}" rx="1" fill="${c}" ${S}/><path d="M${x + 2.500} ${y + 7}h4" stroke="#fff" stroke-width="2"/>`).join('')}${sparkle(55, 13, 6, SUN)}`,
+    `<path d="M3 57q3-15 15-14 5-14 17-8 13-5 15 9 10 1 11 13z" fill="#7c9fe0" ${S}/><path d="M17 43q8 1 12 14M35 35q-3 10 6 22" fill="none" ${S}/><path d="M34 6h9v14q7 2 8 6t-4 4H36q-3-1-2-6z" fill="#ff7fae" ${S}/><path d="M34 11h9" stroke="#fff" stroke-width="3"/><path d="M8 14l9-5 6 4 4 13-10 5z" fill="${SUN}" ${S}/><path d="M22 47h8v7h-8z" fill="#e74c3c" ${S} stroke-width="1.600"/>`,
+  ],
+  [ // Menemen / Peynir ve zeytin
+    `<path d="M3 30h9M52 30h9" ${S} stroke-width="5"/><circle cx="32" cy="32" r="23" fill="#4a5568" ${S}/><circle cx="32" cy="32" r="18" fill="#ef6a3a" ${S}/><path d="M20 28q5-6 10-1t9-3 6 7-7 7-9 4-9-5 0-9z" fill="${SUN}"/><circle cx="27" cy="38" r="3" fill="#fff6e6"/><path d="M36 26l5 3M24 24l4 3M37 40l5-2" stroke="#4caf50" stroke-width="3" stroke-linecap="round"/>`,
+    `<ellipse cx="32" cy="46" rx="28" ry="12" fill="#fff" ${S}/><path d="M9 28l20-9 12 6v15l-20 7-12-5z" fill="#fff6e6" ${S}/><path d="M9 28l12 5 20-8M21 33v14" fill="none" ${S}/><circle cx="26" cy="39" r="1.600" fill="#dccaa8"/><circle cx="33" cy="34" r="1.600" fill="#dccaa8"/>${[[47, 38, '#4a4a3a'], [41, 47, '#7a8f3a'], [52, 46, '#4a4a3a']].map(([x, y, c]) => `<ellipse cx="${x}" cy="${y}" rx="4.600" ry="5.400" fill="${c}" ${S} stroke-width="1.600"/><circle cx="${x - 1}" cy="${y - 2}" r="1.200" fill="#fff"/>`).join('')}`,
+  ],
+  [ // Kuralına göre oynarım / Ufak hile yaparım
+    `<rect x="4" y="13" width="56" height="38" rx="4" fill="#fff" ${S}/><path d="M4 25.700h56M4 38.300h56M18 13v38M32 13v38M46 13v38" ${S} stroke-width="1.400"/>${T(11, 22.500, 8, O, '7')}${T(39, 22.500, 8, O, '35')}${T(25, 35, 8, O, '22')}${T(53, 35, 8, O, '61')}${T(11, 47.500, 8, O, '9')}${T(39, 47.500, 8, O, '48')}<g fill="#2f9e5b" opacity=".75"><circle cx="39" cy="19.500" r="5.500"/><circle cx="25" cy="32" r="5.500"/><circle cx="11" cy="45" r="5.500"/></g>`,
+    `<g transform="rotate(16 47 22)"><rect x="38" y="6" width="19" height="27" rx="3" fill="#fff" ${S}/>${heart(47.5, 20, 0.55)}</g><circle cx="26" cy="38" r="21" fill="${SUN}" ${S}/><circle cx="19" cy="35" r="2.600" fill="${O}"/><path d="M29 36h8M14 27l8-2" ${S}/><path d="M18 46q9 5 16-3" fill="none" ${S}/>`,
+  ],
+  [ // Camdan bakarım / Hemen uyurum
+    `<rect x="5" y="10" width="54" height="44" rx="10" fill="#e74c3c" ${S}/><path d="M12 47V24q0-8 8-8h24q8 0 8 8v23z" fill="#bfe3ff" ${S}/><path d="M12 47l12-17 8 9 7-6 13 14z" fill="#6fa86a" ${S}/><circle cx="42" cy="24" r="4" fill="${SUN}" ${S} stroke-width="1.600"/>`,
+    `${face(28, 38, 21, SUN, 'open', '')}<path d="M7 32q21-7 42 0v7q-7 6-15 3-6-4-12 0-8 3-15-3z" fill="#7c5cc4" ${S}/><ellipse cx="28" cy="50" rx="3.200" ry="2.600" fill="${O}"/>${T(50, 19, 14, '#7b8797', 'Z')}${T(59, 9, 9, '#7b8797', 'z')}`,
+  ],
+  [ // Duygulanırım / Kahkaha atarım
+    `${face(32, 32, 24, SUN, 'open', 'smile')}<path d="M21 34q-7 9-1 13q8-1 1-13z" fill="#7cc7ff" ${S} stroke-width="1.600"/><path d="M19 22l6-2M45 22l-6-2" ${S}/>`,
+    `${face(32, 32, 24, SUN, 'happy', 'laugh')}<path d="M6 27q-7 6-3 10q7 1 3-10zM58 27q7 6 3 10q-7 1-3-10z" fill="#7cc7ff" ${S} stroke-width="1.600"/>`,
+  ],
+  [pot, taste], // Yemek yaparım / Tadına bakarım
+  [ // Hemen / Gece yarısı
+    `${gift}<g transform="rotate(-16 14 26)"><rect x="9" y="20" width="46" height="9" rx="2" fill="#4caf50" ${S}/><path d="M29 20h6v9h-6z" fill="${SUN}" ${S} stroke-width="1.600"/></g>${sparkle(48, 24, 5, '#ffb347')}${sparkle(18, 9, 4, '#e74c3c')}${sparkle(36, 7, 5, SUN)}`,
+    `${gift}<rect x="9" y="24" width="46" height="9" rx="2" fill="#4caf50" ${S}/><path d="M29 24h6v9h-6z" fill="${SUN}" ${S} stroke-width="1.600"/><path d="M32 24q-11-12-15-4q2 5 15 4q11-12 15-4q-2 5-15 4" fill="${SUN}" ${S} stroke-width="1.800"/><circle cx="48" cy="46" r="13" fill="#fff" ${S}/><path d="M48 46v-9M48 46v-5.500" ${S} stroke-width="2.800"/><circle cx="48" cy="46" r="1.800" fill="${O}"/>`,
+  ],
+];
+
+const PICS = { friends: FRIENDS, love: LOVE, family: FAMILY };
+const wrap = (art) => `<span class="pic" aria-hidden="true"><svg viewBox="0 0 64 64">${art}</svg></span>`;
+export const pic = (kind, q, c) => wrap(PICS[kind]?.[q]?.[c] ?? '');
+// "Bu ağaç kimin için?" kartlarının çizimleri
+export const KIND_PICS = {
+  friends: wrap(`${face(22, 27, 16, SUN, 'happy', 'laugh')}${face(43, 39, 16, '#ffd9b8', 'open', 'smile')}`),
+  love: wrap(heart(32, 34, 2)),
+  family: wrap(FRIENDS[14][0]),
+};

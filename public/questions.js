@@ -1,4 +1,5 @@
-// 20 sabit soru, her biri iki şıklı: sayfa ve sunucu aynı listeyi kullanır (sunucu yalnızca şık sayısını denetler).
+// Üç tür ağaç var (arkadaş, sevgili / flört, aile), her birinde 20 soru ve ikişer şık. Yayındaki bir sorunun sırası ya da anlamı
+// değişmemeli: ağaçlar cevapları sırayla tutar. Sunucu yalnızca soru ve şık sayısını denetler, o da üç türde aynı.
 export const QUESTIONS = [
   ['Hangi mevsimi severim?', ['Yaz', 'Kış']],
   ['Sabah ilk ne içerim?', ['Çay', 'Kahve']],
@@ -45,3 +46,100 @@ export const QUESTIONS_EN = [
   ['When it snows?', ['I run outside', 'I curl up in a blanket']],
   ['During the countdown?', ['I shout every number', "I've fallen asleep"]],
 ].map(([q, options]) => ({ q, options }));
+
+const LOVE = [
+  ['İlk buluşmada nereye gidelim?', ['Kahve içmeye', 'Akşam yemeğine']],
+  ['Mesajın gelince ne yaparım?', ['Anında açarım', 'Biraz bekletirim']],
+  ['Hoşlandığımı nasıl belli ederim?', ['Açık açık söylerim', 'Anlamanı beklerim']],
+  ['Küsünce ne yaparım?', ['Susarım', 'Hemen konuşurum']],
+  ['Kıskanınca?', ['Belli ederim', '“Yok bir şey” derim']],
+  ['Film gecesinde ne açarım?', ['Romantik', 'Korku']],
+  ['“Ne yiyelim?” diye sorunca?', ['Hemen seçerim', '“Fark etmez” derim']],
+  ['Buluşmaya nasıl hazırlanırım?', ['Üç kıyafet denerim', '5 dakikada çıkarım']],
+  ['Hangi sürpriz beni eritir?', ['Çiçek', 'El yazısı mektup']],
+  ['Bence hangisi daha romantik?', ['Gün batımı', 'Yağmurda yürümek']],
+  ['Dışarıda üşüyünce?', ['Montunu alırım', '“Üşümedim” derim']],
+  ['Özel günleri nasıl hatırlarım?', ['Asla unutmam', 'Telefon hatırlatır']],
+  ['Uyumadan önce son ne yaparım?', ['Sana yazarım', 'Dizi izlerim']],
+  ['Birlikte yola çıksak?', ['Her durak planlı', 'Yol nereye götürürse']],
+  ['Bana nasıl seslenmeni isterim?', ['Adımla', 'Tatlı bir lakapla']],
+  ['Birlikte yemek yaparken?', ['Ben pişiririm', 'Ben tadına bakarım']],
+  ['Şarkımız çalınca?', ['Seni dansa çekerim', 'Oturup dinlerim']],
+  ['Sana uzun bir şey anlatacaksam?', ['Sesli mesaj atarım', 'Destan yazarım']],
+  ['Yılbaşı gecesi seninle ne yapalım?', ['Evde film izleyelim', 'Dışarıda kutlayalım']],
+  ['Gece yarısı olunca ilk ne yaparım?', ['Sana sarılırım', 'Dilek tutarım']],
+];
+const LOVE_EN = [
+  ['Where should our first date be?', ['Coffee', 'Dinner']],
+  ['When your message arrives?', ['I open it at once', 'I make you wait a bit']],
+  ['How do I show that I like you?', ['I say it out loud', 'I wait for you to notice']],
+  ["When I'm upset with you?", ['I go quiet', 'I talk right away']],
+  ['When I get jealous?', ['It shows', 'I say “it\'s nothing”']],
+  ['What do I put on for movie night?', ['Romance', 'Horror']],
+  ['When you ask “What shall we eat?”', ['I pick right away', 'I say “anything”']],
+  ['How do I get ready for a date?', ['I try on three outfits', 'Out in 5 minutes']],
+  ['Which surprise melts me?', ['Flowers', 'A handwritten letter']],
+  ['Which is more romantic to me?', ['A sunset', 'A walk in the rain']],
+  ["When I'm cold outside?", ['I take your coat', 'I say “I\'m not cold”']],
+  ['How do I remember special days?', ['I never forget', 'My phone reminds me']],
+  ['Last thing I do before sleep?', ['I text you', 'I watch a series']],
+  ['If we went on a road trip?', ['Every stop planned', 'Wherever the road goes']],
+  ['What do I want you to call me?', ['My name', 'A cute nickname']],
+  ['When we cook together?', ['I cook', 'I taste']],
+  ['When our song comes on?', ['I pull you up to dance', 'I sit and listen']],
+  ['When I have a long story for you?', ['I send a voice message', 'I write an essay']],
+  ["What should we do on New Year's Eve?", ['A film at home', 'Celebrate outside']],
+  ['First thing I do at midnight?', ['I hug you', 'I make a wish']],
+];
+
+const FAMILY = [
+  ['Evde beni en çok nerede bulursun?', ['Odamda', 'Mutfakta']],
+  ['Bayram sabahı ben?', ['Erkenden hazırım', 'Zorla uyanırım']],
+  ['Aile grubunda ben?', ['Sadece okurum', 'Çiçekli günaydın atarım']],
+  ['Çocukken nasıldım?', ['Uslu', 'Yaramaz']],
+  ['Hangi ev yemeğine dayanamam?', ['Yaprak sarma', 'Mantı']],
+  ['Bulaşık sırası bana gelince?', ['Hemen yıkarım', 'Ortadan kaybolurum']],
+  ['Kumanda bendeyse ne açarım?', ['Dizi', 'Maç']],
+  ['Eve misafir gelince?', ['Yanlarında otururum', 'Odama kaçarım']],
+  ['Evden arayınca?', ['İlk çalışta açarım', 'Sonra ben ararım']],
+  ['Eve geç kalınca?', ['Haber veririm', 'Sessizce girerim']],
+  ['Aile fotoğrafında ben?', ['Kameraya gülerim', 'Gözüm kapalı çıkar']],
+  ['Son dilim pasta kalınca?', ['Ben yerim', 'Bölüşürüm']],
+  ['Evde bir şey bozulunca?', ['Kendim tamir ederim', 'Birini çağırırım']],
+  ['Odam genelde nasıldır?', ['Derli toplu', 'Savaş alanı']],
+  ['Kahvaltıda önce neye uzanırım?', ['Menemen', 'Peynir ve zeytin']],
+  ['Tombalada ben?', ['Kuralına göre oynarım', 'Ufak hile yaparım']],
+  ['Uzun yolda ben?', ['Camdan bakarım', 'Hemen uyurum']],
+  ['Eski fotoğraflara bakınca?', ['Duygulanırım', 'Kahkaha atarım']],
+  ['Yılbaşı sofrasında görevim ne?', ['Yemek yaparım', 'Tadına bakarım']],
+  ['Yılbaşı hediyemi ne zaman açarım?', ['Hemen', 'Gece yarısı']],
+];
+const FAMILY_EN = [
+  ['Where do you usually find me at home?', ['In my room', 'In the kitchen']],
+  ['On a holiday morning, I am…', ['Ready early', 'Dragged out of bed']],
+  ['In the family group chat, I…', ['Only read', 'Send good-morning flowers']],
+  ['What was I like as a child?', ['An angel', 'Trouble']],
+  ["Which home dish can't I resist?", ['Stuffed vine leaves', 'Turkish dumplings']],
+  ["When it's my turn to do the dishes?", ['I wash them right away', 'I disappear']],
+  ['If I have the remote?', ['A series', 'The match']],
+  ['When guests come over?', ['I sit with them', 'I escape to my room']],
+  ['When home calls me?', ['I pick up at once', 'I call back later']],
+  ["When I'm late coming home?", ['I let you know', 'I sneak in']],
+  ['In family photos, I…', ['Smile at the camera', 'Have my eyes shut']],
+  ['When one slice of cake is left?', ['I eat it', 'I share it']],
+  ['When something breaks at home?', ['I fix it myself', 'I call someone']],
+  ['How is my room usually?', ['Tidy', 'A battlefield']],
+  ['What do I reach for first at breakfast?', ['Eggs in tomato', 'Cheese and olives']],
+  ['When we play bingo?', ['I play by the rules', 'I cheat a little']],
+  ['On a long drive, I…', ['Look out the window', 'Fall asleep at once']],
+  ['When I look at old photos?', ['I get emotional', 'I laugh out loud']],
+  ["What's my job at the New Year dinner?", ['I cook', 'I taste']],
+  ['When do I open my New Year gift?', ['Right away', 'At midnight']],
+];
+
+const list = (rows) => rows.map(([q, options]) => ({ q, options }));
+export const SETS = {
+  friends: { tr: QUESTIONS, en: QUESTIONS_EN },
+  love: { tr: list(LOVE), en: list(LOVE_EN) },
+  family: { tr: list(FAMILY), en: list(FAMILY_EN) },
+};

@@ -206,9 +206,9 @@ function drawGift(svg, x, y, w, h, box, ribbon) {
   el('ellipse', { cx: x + w / 2, cy: y + h, rx: w * 0.7, ry: 3, fill: '#f6f9fc' }, g);
 }
 
-function drawBall(n, name, you) {
+function drawBall(n, name, you, hearts) {
   const color = n % BALL_COLORS.length;
-  const pattern = Math.floor(n / BALL_COLORS.length + n) % 4;
+  const pattern = hearts ? 4 : Math.floor(n / BALL_COLORS.length + n) % 4;
   const g = el('g', { class: `ball${you ? ' you' : ''}`, tabindex: 0, role: 'img' });
   const hop = el('g', { class: 'hop' }, g);
   const sway = el('g', { class: 'sway', style: `--d:${(rand(n + 5) * -3).toFixed(2)}s` }, hop);
@@ -223,6 +223,7 @@ function drawBall(n, name, you) {
   if (pattern === 1) { el('line', { x1: -R, y1: cy - 4, x2: R, y2: cy - 4 }, deco); el('line', { x1: -R, y1: cy + 4, x2: R, y2: cy + 4 }, deco); }
   if (pattern === 2) for (const [dx, dy] of [[-5, -4], [4, -5], [0, 1], [-6, 5], [6, 4]]) el('circle', { cx: dx, cy: cy + dy, r: 1.3, fill: '#fff', 'fill-opacity': '.7', stroke: 'none' }, deco);
   if (pattern === 3) el('polyline', { points: `-11,${cy} -7,${cy - 4} -3,${cy} 1,${cy - 4} 5,${cy} 9,${cy - 4} 13,${cy}` }, deco);
+  if (pattern === 4) el('path', { d: `M0 ${cy + 9}c-4-4-10-7-10-12 0-6 7-7 10-2 3-5 10-4 10 2 0 5-6 8-10 12z`, fill: '#fff', 'fill-opacity': '.45', stroke: 'none' }, deco);
   el('text', { y: cy + 3.6, class: 'ball-letter' }, sway).textContent = [...name][0].toLocaleUpperCase('tr');
   if (you) {
     const tag = el('g', { class: 'you-tag', transform: `translate(0 ${cy + R + 12})` }, g);
@@ -301,7 +302,7 @@ function layout(balls) {
   return pos;
 }
 
-export function createScene(svg, { onTap } = {}) {
+export function createScene(svg, { onTap, hearts } = {}) {
   svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
   drawTree(svg);
   const layer = el('g', { class: 'balls' }, svg);
@@ -328,7 +329,7 @@ export function createScene(svg, { onTap } = {}) {
       for (const b of balls) {
         let node = nodes.get(b.n);
         if (!node) {
-          const g = drawBall(b.n, b.name, b.you);
+          const g = drawBall(b.n, b.name, b.you, hearts);
           g.dataset.n = b.n;
           layer.appendChild(g);
           node = { g };

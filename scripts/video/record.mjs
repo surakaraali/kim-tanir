@@ -30,10 +30,10 @@ async function film() {
 
   // 2. Ağacı kurmak: ad ve ilk iki soru kamerada.
   caption('Önce 20 soruyu kendin için cevapla', false, 'bottom');
-  await act([['a[href="/kur"]', { glide: 0.3, click: true, rest: 0.5 }], ['#name', { glide: 0.2, click: true, type: 'Defne', rest: 0.2 }],
+  await act([['a[href="/kur"]', { glide: 0.3, click: true, rest: 0.5 }], ['[data-kind=friends]', { glide: 0.2, click: true, rest: 0.3 }], ['#name', { glide: 0.2, click: true, type: 'Defne', rest: 0.2 }],
     ['#f button', { glide: 0.2, click: true, rest: 0.7 }], [opt(0), { glide: 0.3, click: true, rest: 0.75 }], [opt(1), { glide: 0.3, click: true, rest: 0.6 }]]);
   // Kamera dışında 19. soruya kadar ileri, sonuncusu kamerada.
-  await js(`localStorage.kimTanirDraft = ${JSON.stringify(JSON.stringify({ name: 'Defne', answers: ANSWERS.slice(0, 19), step: 20 }))}`);
+  await js(`localStorage.kimTanirDraft = ${JSON.stringify(JSON.stringify({ kind: 'friends', name: 'Defne', answers: ANSWERS.slice(0, 19), step: 20 }))}`);
   await load('/kur', "!!document.querySelector('.opt')");
   caption('Önce 20 soruyu kendin için cevapla', true, 'bottom');
   await act([[opt(19), { glide: 0.3, click: true, rest: 0 }]]);

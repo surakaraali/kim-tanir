@@ -1,6 +1,6 @@
 # Kim Tanır?
 
-Yılbaşı ağacını kur, 20 soruyu kendin için cevapla, linki arkadaşlarına gönder. Arkadaşların istedikleri zaman telefondan açıp senin cevaplarını tahmin eder; her 2 doğru cevapta topları ağacın bir dal yukarısına tırmanır. 20'de 20 bilen tepedeki yıldızın yanına ulaşır.
+Yılbaşı ağacını kur, 20 soruyu kendin için cevapla, linki arkadaşlarına, sevgiline ya da ailene gönder. Üçünün de kendi 20 sorusu var. Onlar istedikleri zaman telefondan açıp senin cevaplarını tahmin eder; her 2 doğru cevapta topları ağacın bir dal yukarısına tırmanır. 20'de 20 bilen tepedeki yıldızın yanına ulaşır.
 
 - Kayıt yok: ağacı kuran ve oynayan sadece adını yazar.
 - Aynı anda oynamak gerekmez; ağaç kalıcıdır, kim nerede kaldıysa orada asılı durur.

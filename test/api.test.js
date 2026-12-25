@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import worker from '../src/index.js';
-import { QUESTIONS } from '../public/questions.js';
+import { QUESTIONS, SETS } from '../public/questions.js';
 import { env } from './fake-d1.js';
 
 
@@ -26,6 +26,21 @@ test('ağaç kurulur, doğru cevaplar dışarı sızmaz', async () => {
   assert.equal(tree.ownerName, 'Şura');
   assert.ok(!JSON.stringify(tree).includes('answers'));
   assert.ok(!JSON.stringify(tree).includes(ownerKey));
+});
+
+test('her tür ağacın 20 sorusu, ikişer şıkkı ve iki dili var', () => {
+  for (const [kind, set] of Object.entries(SETS)) for (const lang of ['tr', 'en']) {
+    assert.equal(set[lang].length, 20, `${kind} ${lang}`);
+    for (const q of set[lang]) assert.ok(q.q && q.options.length === 2 && q.options.every(Boolean), `${kind} ${lang}: ${q.q}`);
+  }
+});
+
+test('ağacın türü saklanır, tür göndermeyen eski sayfa arkadaş ağacı kurar', async () => {
+  const e = env();
+  const make = (kind) => call(e, 'POST', '/api/trees', { name: 'Şura', answers, kind });
+  for (const kind of ['love', 'family']) assert.equal((await call(e, 'GET', `/api/trees/${(await make(kind)).id}`)).kind, kind);
+  assert.equal((await call(e, 'GET', `/api/trees/${(await make()).id}`)).kind, 'friends');
+  for (const bad of ['toString', 'x', 3, ['love']]) assert.equal((await make(bad)).status, 400);
 });
 
 test('arkadaş top asar, bildikçe kat çıkar, aynı soru iki kez sayılmaz', async () => {
