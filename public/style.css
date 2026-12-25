@@ -248,6 +248,13 @@ html[lang=en] .options::before { content: "or"; }
 .scene .snowfall circle { animation: snow var(--t) linear infinite; animation-delay: var(--d); }
 @keyframes snow { to { transform: translate(var(--x), 640px); } }
 
+/* Sevgili ağacı: yükselen kalpler ve el ele duran çift */
+.scene .rise { opacity: 0; animation: rise var(--t) linear infinite; animation-delay: var(--d); }
+@keyframes rise { from { transform: translate(var(--x), 600px) scale(var(--k)); opacity: 0; } 12%, 70% { opacity: .85; } 50% { transform: translate(calc(var(--x) + 14px), 330px) scale(var(--k)); } to { transform: translate(var(--x), 60px) scale(var(--k)); opacity: 0; } }
+.partner.lean .kid-body { transform: rotate(var(--lean)); transition: transform .5s ease-out; }
+.scene .beat { animation: beat 1.1s ease-in-out infinite; }
+@keyframes beat { 0%, 100% { transform: scale(.55); } 30% { transform: scale(.75); } }
+
 /* Çocuklar */
 .kid.walking .kid-body { animation: walk .32s ease-in-out infinite alternate; }
 .kid.climbing .kid-body { animation: walk .2s ease-in-out infinite alternate; }

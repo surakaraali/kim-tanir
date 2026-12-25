@@ -13,6 +13,8 @@ const R = 11; // top yarıçapı
 // Gerçek cam süs renkleri: kırmızı, altın, lacivert, gümüş, zümrüt, bakır, şampanya, mürdüm, petrol, bordo.
 export const BALL_COLORS = ['#b3262a', '#c9a13b', '#2d4f8a', '#b9bfc7', '#2f7a55', '#b5652f', '#d9c7a0', '#6b3a6c', '#2c6d78', '#7d1f2c'];
 const BULBS = ['#ff6b5e', '#ffd166', '#7cc7ff', '#9be29f', '#ffa3d1'];
+const LOVE_BULBS = ['#ff4d6d', '#ffa3d1', '#ff6b5e', '#ffc9de']; // sevgili ağacı
+const HEART = 'M0 14C-6 8-16 3-16-6c0-10 12-12 16-3 4-9 16-7 16 3C16 3 6 8 0 14z';
 
 const tierY = (k) => BASE - (k - 1) * STEP;
 const tierHalf = (k) => 178 - (k - 1) * 16.6;
@@ -102,7 +104,9 @@ function drawGround(svg) {
   for (let i = 0; i < 16; i++) el('circle', { cx: (rand(i + 500) * W).toFixed(1), cy: (540 + rand(i + 600) * 52).toFixed(1), r: 0.9, fill: '#fff', style: `--d:${(-rand(i + 7) * 3).toFixed(2)}s` }, glints);
 }
 
-function drawTree(svg) {
+function drawTree(svg, hearts) {
+  const bulbs = hearts ? LOVE_BULBS : BULBS;
+  const glow = hearts ? '#ff9db5' : '#ffe9a8';
   const defs = el('defs', {}, svg);
   defs.innerHTML = `
     <linearGradient id="sky" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="${H}"><stop offset="0" stop-color="#0d1730"/><stop offset=".55" stop-color="#233a63"/><stop offset="1" stop-color="#5d76a3"/></linearGradient>
@@ -112,7 +116,7 @@ function drawTree(svg) {
     <linearGradient id="needles" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#3f6b49"/><stop offset=".45" stop-color="#2c5137"/><stop offset="1" stop-color="#1b3625"/></linearGradient>
     <linearGradient id="trunk" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#6e4a30"/><stop offset="1" stop-color="#4a301e"/></linearGradient>
     <radialGradient id="bulbGlow"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
-    <radialGradient id="starGlow"><stop offset="0" stop-color="#ffe9a8" stop-opacity=".8"/><stop offset="1" stop-color="#ffe9a8" stop-opacity="0"/></radialGradient>
+    <radialGradient id="starGlow"><stop offset="0" stop-color="${glow}" stop-opacity=".8"/><stop offset="1" stop-color="${glow}" stop-opacity="0"/></radialGradient>
     <clipPath id="ballClip" clipPathUnits="userSpaceOnUse"><circle cx="0" cy="${8 + R}" r="${R}"/></clipPath>
     ${BALL_COLORS.map((c, i) => `<radialGradient id="ball${i}" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".75"/><stop offset=".18" stop-color="${c}"/><stop offset="1" stop-color="${c}"/></radialGradient>`).join('')}
     <radialGradient id="shade" cx=".4" cy=".35" r=".7"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".4"/></radialGradient>`;
@@ -174,12 +178,12 @@ function drawTree(svg) {
       const y = y0 + 2 * t * (1 - t) * 14 + 1.5;
       const g = el('g', { class: 'bulb', style: `--d:${(-(bulb % 6) * 0.4).toFixed(1)}s` }, lights);
       el('circle', { cx: x.toFixed(1), cy: y.toFixed(1), r: 6, fill: 'url(#bulbGlow)', opacity: '.35' }, g);
-      el('circle', { cx: x.toFixed(1), cy: y.toFixed(1), r: 2.2, fill: BULBS[bulb % BULBS.length] }, g);
+      el('circle', { cx: x.toFixed(1), cy: y.toFixed(1), r: 2.2, fill: bulbs[bulb % bulbs.length] }, g);
       bulb++;
     }
   }
 
-  // Yıldız: ışıltılı, yavaşça döner.
+  // Yıldız: ışıltılı, yavaşça döner. Sevgili ağacında yerine dönmeyen bir kalp durur.
   const star = el('g', { class: 'star', transform: `translate(200 ${tierY(10) - STEP * 1.75 - 6})` }, svg);
   el('circle', { r: 30, fill: 'url(#starGlow)', class: 'star-glow' }, star);
   const pts = Array.from({ length: 10 }, (_, j) => {
@@ -187,7 +191,8 @@ function drawTree(svg) {
     const r = j % 2 ? 6.5 : 14;
     return `${(Math.cos(a) * r).toFixed(1)},${(Math.sin(a) * r).toFixed(1)}`;
   }).join(' ');
-  el('polygon', { points: pts, fill: '#f2c14e', stroke: '#b98a27', 'stroke-width': 1, 'stroke-linejoin': 'round', class: 'star-body' }, star);
+  if (hearts) el('path', { d: HEART, fill: '#e8415f', stroke: '#9c2340', 'stroke-width': 1, 'stroke-linejoin': 'round' }, star);
+  else el('polygon', { points: pts, fill: '#f2c14e', stroke: '#b98a27', 'stroke-width': 1, 'stroke-linejoin': 'round', class: 'star-body' }, star);
 
   drawGift(svg, 112, GROUND - 22, 38, 26, '#c59d6e', '#9c2b2a');
   drawGift(svg, 240, GROUND - 16, 28, 18, '#2e5a3f', '#eadfca');
@@ -228,7 +233,7 @@ function drawBall(n, name, you, hearts) {
   if (you) {
     const tag = el('g', { class: 'you-tag', transform: `translate(0 ${cy + R + 12})` }, g);
     el('rect', { x: -15, y: -8, width: 30, height: 15, rx: 7.5 }, tag);
-    el('text', { y: 3.2 }, tag).textContent = 'Sen';
+    el('text', { y: 3.2 }, tag).textContent = L('Sen', 'You');
   }
   el('title', {}, g).textContent = name;
   return g;
@@ -256,6 +261,32 @@ function drawKid(coat, hat, skin, hair, braids) {
   el('path', { d: 'M-7.5 -36 Q-7 -44.5 0 -44.5 Q7 -44.5 7.5 -36 Z', fill: hat }, body);
   el('rect', { x: -8, y: -38, width: 16, height: 3, rx: 1.5, fill: '#f4efe6' }, body);
   el('circle', { cx: 0, cy: -45.5, r: 2.4, fill: '#f4efe6' }, body);
+  return g;
+}
+
+// Sevgili ağacında topu asan çiftten biri: çocuklardan uzun, ayakları (0,0) noktasında.
+// side: el ele tutuşan kolun yönü. lift: öbür eli havada, topu (-10,-56) noktasında taşır.
+function drawPartner(coat, hat, skin, hair, long, side, lift) {
+  const g = el('g', { class: 'kid partner', style: `--lean:${side * 4}deg` });
+  const body = el('g', { class: 'kid-body' }, g);
+  const limb = (d) => el('path', { d, fill: 'none', stroke: coat, 'stroke-width': 4, 'stroke-linecap': 'round' }, body);
+  el('ellipse', { cx: 0, cy: 0, rx: 10, ry: 2.5, fill: '#9fb2cc', opacity: '.5' }, body);
+  if (long) el('path', { d: 'M-6.5 -54 Q-9 -42 -6 -36 L6 -36 Q9 -42 6.5 -54 Z', fill: hair }, body);
+  for (const x of [-5.5, 1]) el('rect', { x, y: -20, width: 4.5, height: 20, rx: 2, fill: '#2f3348' }, body);
+  for (const x of [-3.5, 3.5]) el('ellipse', { cx: x, cy: -1, rx: 4, ry: 2.2, fill: '#4a3024' }, body);
+  el('path', { d: 'M-8.5 -17 Q-9 -38 -5 -45 L5 -45 Q9 -38 8.5 -17 Z', fill: coat }, body);
+  el('path', { d: 'M0 -43 V-18', stroke: '#00000022', 'stroke-width': 1 }, body);
+  limb(`M${6 * side} -42 Q${11 * side} -36 ${13 * side} -29`);
+  el('circle', { cx: 13 * side, cy: -28, r: 2.2, fill: skin }, body);
+  limb(lift ? 'M-6 -42 Q-12 -48 -10 -54' : `M${-6 * side} -42 Q${-10 * side} -35 ${-8 * side} -27`);
+  el('circle', { cx: lift ? -10 : -8 * side, cy: lift ? -55 : -26, r: 2.2, fill: skin }, body);
+  el('circle', { cx: 0, cy: -51, r: 6, fill: skin }, body);
+  el('rect', { x: -6, y: -46.5, width: 12, height: 3.5, rx: 1.5, fill: hat }, body);
+  for (const x of [-2.2, 2.2]) el('circle', { cx: x, cy: -51.5, r: 0.8, fill: '#2b2320' }, body);
+  for (const x of [-3.7, 3.7]) el('circle', { cx: x, cy: -49.3, r: 1.2, fill: '#f2a0a0', opacity: '.6' }, body);
+  el('path', { d: 'M-1.9 -48.9 Q0 -47.3 1.9 -48.9', fill: 'none', stroke: '#2b2320', 'stroke-width': 0.8, 'stroke-linecap': 'round' }, body);
+  el('path', { d: 'M-6.5 -52.5 Q-6 -60 0 -60 Q6 -60 6.5 -52.5 Z', fill: hat }, body);
+  el('rect', { x: -7, y: -54, width: 14, height: 2.6, rx: 1.3, fill: '#f4efe6' }, body);
   return g;
 }
 
@@ -304,7 +335,7 @@ function layout(balls) {
 
 export function createScene(svg, { onTap, hearts } = {}) {
   svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
-  drawTree(svg);
+  drawTree(svg, hearts);
   const layer = el('g', { class: 'balls' }, svg);
   const actors = el('g', { class: 'actors' }, svg);
   const flakes = el('g', { class: 'snowfall', 'aria-hidden': 'true' }, svg);
@@ -313,6 +344,13 @@ export function createScene(svg, { onTap, hearts } = {}) {
     el('circle', {
       cx: (rand(i + 700) * (W + 40) - 20).toFixed(1), cy: -20, r: (near ? 1.8 + rand(i) * 1.2 : 0.8 + rand(i + 1) * 0.9).toFixed(2), fill: '#fff', opacity: near ? '.95' : '.7',
       style: `--t:${(near ? 6 + rand(i + 2) * 3 : 10 + rand(i + 3) * 6).toFixed(1)}s;--d:${(-rand(i + 4) * 16).toFixed(1)}s;--x:${((rand(i + 5) - 0.5) * 60).toFixed(0)}px`,
+    }, flakes);
+  }
+  // Sevgili ağacında karın arasından küçük kalpler yükselir.
+  if (hearts) for (let i = 0; i < 12; i++) {
+    el('path', {
+      d: HEART, fill: LOVE_BULBS[i % LOVE_BULBS.length], class: 'rise', transform: 'translate(0 -40)',
+      style: `--x:${(20 + rand(i + 800) * (W - 40)).toFixed(0)}px;--k:${(0.22 + rand(i + 810) * 0.22).toFixed(2)};--t:${(9 + rand(i + 820) * 6).toFixed(1)}s;--d:${(-rand(i + 830) * 15).toFixed(1)}s`,
     }, flakes);
   }
   const nodes = new Map(); // n -> { g, x, y }
@@ -364,33 +402,37 @@ export function createScene(svg, { onTap, hearts } = {}) {
       const g = el('g', { transform: `translate(${node.x} ${node.y + 8 + R})` }, actors);
       for (let i = 0; i < 16; i++) {
         const a = (Math.PI * 2 * i) / 16;
-        const s = el('path', { d: 'M0 -3 L.9 -.9 L3 0 L.9 .9 L0 3 L-.9 .9 L-3 0 L-.9 -.9Z', fill: i % 2 ? '#ffe07a' : '#fff' }, g);
+        const s = el('path', { d: hearts ? 'M0 3C-1 2-4 .5-4-1.5c0-2.4 3-2.8 4-.6 1-2.2 4-1.8 4 .6C4 .5 1 2 0 3z' : 'M0 -3 L.9 -.9 L3 0 L.9 .9 L0 3 L-.9 .9 L-3 0 L-.9 -.9Z', fill: i % 2 ? (hearts ? '#ff6f8f' : '#ffe07a') : '#fff' }, g);
         const d = 22 + rand(i + n) * 18;
         s.animate([{ transform: 'translate(0,0) scale(1.2)', opacity: 1 }, { transform: `translate(${Math.cos(a) * d}px, ${Math.sin(a) * d}px) scale(.2)`, opacity: 0 }], { duration: 950, easing: 'cubic-bezier(.2,.7,.3,1)', fill: 'forwards' });
       }
       setTimeout(() => g.remove(), 1000);
     },
-    // Gökyüzünde havai fişek.
+    // Gökyüzünde havai fişek, sevgili ağacında kalp şeklinde açılır.
     fireworks(count = 3) {
       if (reduced) return;
       for (let f = 0; f < count; f++) {
         setTimeout(() => {
           const cx = 60 + rand(f * 3 + Date.now() % 97) * 280;
           const cy = 50 + rand(f * 5 + 11) * 150;
-          const color = BULBS[f % BULBS.length];
+          const colors = hearts ? LOVE_BULBS : BULBS;
+          const color = colors[f % colors.length];
           const g = el('g', { transform: `translate(${cx.toFixed(0)} ${cy.toFixed(0)})` }, actors);
           for (let i = 0; i < 22; i++) {
             const a = (Math.PI * 2 * i) / 22;
             const d = 30 + rand(i + f) * 16;
+            const [dx, dy] = hearts
+              ? [2.6 * 16 * Math.sin(a) ** 3, -2.6 * (13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a))]
+              : [Math.cos(a) * d, Math.sin(a) * d + 10];
             el('circle', { r: 1.8, fill: i % 3 ? color : '#fff' }, g).animate(
-              [{ transform: 'translate(0,0)', opacity: 1 }, { transform: `translate(${Math.cos(a) * d}px, ${Math.sin(a) * d + 10}px)`, opacity: 0 }],
+              [{ transform: 'translate(0,0)', opacity: 1 }, { transform: `translate(${dx}px, ${dy}px)`, opacity: 0 }],
               { duration: 1300, easing: 'cubic-bezier(.15,.7,.3,1)', fill: 'forwards' });
           }
           setTimeout(() => g.remove(), 1400);
         }, f * 520);
       }
     },
-    // Oyun sonu: iki çocuk gelir, biri merdivene çıkıp süzülen topu ulaştığı kata asar.
+    // Oyun sonu: iki çocuk (sevgili ağacında bir çift) gelir, biri merdivene çıkıp süzülen topu ulaştığı kata asar.
     async ceremony(balls, n, { onHang, onDone } = {}) {
       const node = nodes.get(n);
       const to = layout(balls).get(n);
@@ -400,8 +442,9 @@ export function createScene(svg, { onTap, hearts } = {}) {
       const ladder = !to.ground;
       const ax = Math.min(W - 18, to.x + 10); // merdiven ve çocuğun durduğu yer
       const bx = ax + 30 < W - 8 ? ax + 30 : ax - 30;
-      const kidA = drawKid('#c8372d', '#2f7a55', '#ffd9b8', '#5a3a28', false);
-      const kidB = drawKid('#2d5fa8', '#e2b65a', '#e9b98f', '#3b2416', true);
+      const hand = hearts ? 56 : 40; // topu tutan elin yerden yüksekliği
+      const kidA = hearts ? drawPartner('#2b3f63', '#c8372d', '#ffd9b8', '#5a3a28', false, 1, true) : drawKid('#c8372d', '#2f7a55', '#ffd9b8', '#5a3a28', false);
+      const kidB = hearts ? drawPartner('#c8372d', '#f4d9de', '#e9b98f', '#3b2416', true, -1, false) : drawKid('#2d5fa8', '#e2b65a', '#e9b98f', '#3b2416', true);
       const steps = el('g', {}, actors);
       steps.append(kidB, kidA);
       actors.appendChild(ball); // taşınırken çocukların önünde dursun
@@ -422,18 +465,18 @@ export function createScene(svg, { onTap, hearts } = {}) {
         await lad.animate([{ transform: 'scaleY(0)', opacity: 0 }, { transform: 'scaleY(1)', opacity: 1 }], { duration: 600, easing: 'cubic-bezier(.34,1.3,.64,1)', fill: 'forwards' }).finished;
       }
       // Top süzüldüğü yerden çocuğun eline iner.
-      await move(ball, [at(node.x, node.y), at(ax - 10, FEET - 40)], 800, 'cubic-bezier(.4,0,.2,1)');
-      const top = ladder ? to.y + 40 : FEET;
+      await move(ball, [at(node.x, node.y), at(ax - 10, FEET - hand)], 800, 'cubic-bezier(.4,0,.2,1)');
+      const top = ladder ? to.y + hand : FEET;
       const climb = ladder ? 500 + (FEET - top) * 3.2 : 0;
       if (ladder) {
         kidA.classList.add('climbing');
         await Promise.all([
           move(kidA, [at(ax, FEET), at(ax, top)], climb),
-          move(ball, [at(ax - 10, FEET - 40), at(ax - 10, top - 40)], climb),
+          move(ball, [at(ax - 10, FEET - hand), at(ax - 10, top - hand)], climb),
         ]);
         kidA.classList.remove('climbing');
       }
-      await move(ball, [at(ax - 10, top - 40), at(to.x, to.y)], 450, 'cubic-bezier(.34,1.45,.64,1)');
+      await move(ball, [at(ax - 10, top - hand), at(to.x, to.y)], 450, 'cubic-bezier(.34,1.45,.64,1)');
       ball.getAnimations().forEach((a) => a.cancel());
       layer.appendChild(ball);
       scene.update(balls);
@@ -447,8 +490,14 @@ export function createScene(svg, { onTap, hearts } = {}) {
         kidA.classList.remove('climbing');
         lad.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 400, fill: 'forwards' }).finished.then(() => lad.remove());
       }
-      kidA.classList.add('cheer');
-      kidB.classList.add('cheer');
+      if (hearts) {
+        // Çift yan yana gelir, el ele tutuşur; üstlerinde bir kalp atar.
+        const low = to.y > BASE - 80; // aşağıda kalan topun önünü kapatmasınlar
+        const px = low ? (to.x + 80 < W ? to.x + 34 : to.x - 60) : Math.min(ax, W - 46);
+        await Promise.all([move(kidA, [at(ax, FEET), at(px, FEET)], 500), move(kidB, [at(bx, FEET), at(px + 26, FEET)], 500)]);
+        el('path', { d: HEART, fill: '#e8415f', class: 'beat' }, el('g', { transform: `translate(${px + 13} ${FEET - 80})` }, actors));
+      }
+      for (const k of [kidA, kidB]) k.classList.add(hearts ? 'lean' : 'cheer');
       if (!to.ground) scene.fireworks(to.y < 200 ? 5 : 3);
       onDone?.();
     },

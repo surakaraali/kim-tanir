@@ -543,7 +543,7 @@ function playPage(tree) {
       lvl.classList.remove('bump');
       void lvl.offsetWidth; // animasyonu yeniden başlat
       lvl.classList.add('bump');
-      if (me.level === 10) { sfx.finish(); say(bud, L('Tepeye ulaştın, yıldızın hemen yanındasın', "You reached the top, right next to the star"), 'wow'); }
+      if (me.level === 10) { sfx.finish(); say(bud, tree.kind === 'love' ? L('Tepeye ulaştın, kalbin hemen yanındasın', "You reached the top, right next to the heart") : L('Tepeye ulaştın, yıldızın hemen yanındasın', "You reached the top, right next to the star"), 'wow'); }
       else { sfx.climb(); say(bud, L(`Bir dal yukarı, artık ${me.level}. kattasın`, `Up a branch, you're on level ${me.level} now`), 'happy'); }
     } else if (hit) {
       scene.hop(me.n);
