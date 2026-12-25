@@ -67,7 +67,7 @@ const LOVE = [
   ['Şarkımız çalınca?', ['Seni dansa çekerim', 'Oturup dinlerim']],
   ['Sana uzun bir şey anlatacaksam?', ['Sesli mesaj atarım', 'Destan yazarım']],
   ['Yılbaşı gecesi seninle ne yapalım?', ['Evde film izleyelim', 'Dışarıda kutlayalım']],
-  ['Gece yarısı olunca ilk ne yaparım?', ['Sana sarılırım', 'Dilek tutarım']],
+  ['Senin fotoğrafını çekerken?', ['40 poz çekerim', 'Tek pozda hallederim']],
 ];
 const LOVE_EN = [
   ['Where should our first date be?', ['Coffee', 'Dinner']],
@@ -89,7 +89,7 @@ const LOVE_EN = [
   ['When our song comes on?', ['I pull you up to dance', 'I sit and listen']],
   ['When I have a long story for you?', ['I send a voice message', 'I write an essay']],
   ["What should we do on New Year's Eve?", ['A film at home', 'Celebrate outside']],
-  ['First thing I do at midnight?', ['I hug you', 'I make a wish']],
+  ['When I take your photo?', ['I take 40 shots', 'One shot is enough']],
 ];
 
 const FAMILY = [

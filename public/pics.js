@@ -115,6 +115,7 @@ const calendar = `<rect x="8" y="12" width="48" height="46" rx="5" fill="#fff" $
 const frame = `<rect x="6" y="8" width="52" height="48" rx="3" fill="#c9883f" ${S}/><rect x="12" y="14" width="40" height="36" fill="#cfe6f7" ${S} stroke-width="1.6"/>`;
 const gift = `<rect x="12" y="31" width="40" height="27" rx="2" fill="#2f9e5b" ${S}/><path d="M29 31h6v27h-6z" fill="${SUN}" ${S} stroke-width="1.6"/>`;
 const pot = `<path d="M22 6q-3 4 0 7t0 7M32 4q-3 4 0 8t0 8M42 6q-3 4 0 7t0 7" fill="none" stroke="#b9a99a" stroke-width="2.4" stroke-linecap="round"/><path d="M11 36H5M53 36h6" ${S} stroke-width="4"/><path d="M11 30h42v19a8 8 0 0 1-8 8H19a8 8 0 0 1-8-8z" fill="#e74c3c" ${S}/><rect x="8" y="25" width="48" height="6" rx="3" fill="#f27a6c" ${S}/><path d="M18 38v9" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity=".6"/>`;
+const camera = `<path d="M22 32l3-5h14l3 5z" fill="#3d4a66" ${S}/><rect x="6" y="31" width="52" height="29" rx="5" fill="#5a6b8c" ${S}/><circle cx="32" cy="46" r="11" fill="#e8f1fb" ${S}/><circle cx="51" cy="37" r="2.4" fill="#e74c3c"/>`;
 const taste = `${face(27, 35, 21, SUN, 'happy', '')}<path d="M18 42q9 7 17 0l-2 8q-5 4-9 0z" fill="#f2788a" ${S}/><path d="M36 47l20-20" ${S} stroke-width="4"/><ellipse transform="rotate(-45 35 48)" cx="35" cy="48" rx="7" ry="4.6" fill="#c9883f" ${S}/>${sparkle(54, 11, 5, '#ffb347')}`;
 
 const LOVE = [
@@ -188,9 +189,9 @@ const LOVE = [
     `<g fill="#fff6e6" ${S}><circle cx="20" cy="20" r="7"/><circle cx="44" cy="20" r="7"/><circle cx="32" cy="14" r="8"/><circle cx="27" cy="23" r="6"/><circle cx="38" cy="23" r="6"/></g><path d="M11 25h42l-6 34H17z" fill="#fff" ${S}/><path d="M18 25h7l2.500 34h-6.800zM39 25h7l-2.700 34h-6.800z" fill="#e74c3c"/><path d="M11 25h42l-6 34H17z" fill="none" ${S}/>`,
     FRIENDS[14][1],
   ],
-  [ // Sana sarılırım / Dilek tutarım
-    `<path d="M4 60q0-17 15-17h26q15 0 15 17z" fill="#e85d75" ${S}/><path d="M32 60q0-17 13-17q15 0 15 17z" fill="#4fa3d9" ${S}/>${face(23, 32, 12, SUN, 'happy', 'smile')}${face(42, 32, 12, '#ffd9b8', 'happy', 'smile')}<path d="M52 51q-13 8-27 2" fill="none" stroke="#ffd9b8" stroke-width="5" stroke-linecap="round"/>${heart(32, 11, 0.65)}`,
-    `<path d="M4 52Q18 40 30 32M4 38q10-7 18-11M16 58q10-9 21-17" fill="none" stroke="#ffb347" stroke-width="3" stroke-linecap="round"/><path d="M42 6l5 11 12 1.500-9 8 2.500 12L42 32.500 31.500 38.500 34 26.500l-9-8L37 17z" fill="${SUN}" ${S}/>`,
+  [ // 40 poz çekerim / Tek pozda hallederim
+    `${[[-14, '#ffa3d1'], [10, '#9be29f'], [0, '#7cc7ff']].map(([a, c]) => `<g transform="rotate(${a} 32 60)"><rect x="18" y="4" width="28" height="30" rx="2" fill="#fff" ${S}/><rect x="22" y="8" width="20" height="18" fill="${c}"/></g>`).join('')}${heart(32, 17, 0.5)}${camera}${T(32, 50.5, 12, O, '40')}`,
+    `${camera}${heart(32, 46, 0.6)}<circle cx="50" cy="16" r="10" fill="#2f9e5b" ${S}/>${T(50, 21, 14, '#fff', '1')}${sparkle(17, 17, 7, '#ffb347')}`,
   ],
 ];
 
