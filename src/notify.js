@@ -1,4 +1,4 @@
-// Her 30 yeni ağaçta site sahibine tek bir e-posta: kimler kurdu, linkleri. Cloudflare Email Routing'in send_email bağlantısıyla gider;
+// Her 30 yeni ağaçta site sahibine tek bir e-posta: türüne göre gruplu, kimler kurdu, linkleri. Cloudflare Email Routing'in send_email bağlantısıyla gider;
 // alıcı adresi depoda görünmesin diye NOTIFY_TO gizli değişkeninde durur.
 export const BATCH = 30;
 
@@ -31,15 +31,22 @@ export async function sendMail(env, raw) {
   await env.MAILER.send(new EmailMessage(env.NOTIFY_FROM, env.NOTIFY_TO, raw));
 }
 
-export function batchMail({ from, to, trees, total, now = new Date() }) {
-  const more = trees.length - 3; // konu satırı kısa kalsın, isimlerin hepsi gövdede
-  const subject = `Kim Tanır?: ${trees.length} yeni ağaç (${trees.slice(0, 3).map((t) => t.name).join(', ')}${more > 0 ? ` ve ${more} kişi daha` : ''})`;
+const GROUPS = [['friends', 'Arkadaşlar', 'arkadaş'], ['love', 'Sevgili / flört', 'sevgili'], ['family', 'Aile', 'aile']];
+
+// totals: şimdiye kadarki ağaçlar, [{ kind, n }].
+export function batchMail({ from, to, trees, totals, now = new Date() }) {
+  const groups = GROUPS.map(([kind, title, short]) => ({ title, short, trees: trees.filter((t) => t.kind === kind), total: totals.find((t) => t.kind === kind)?.n ?? 0 }));
+  const subject = `Kim Tanır?: ${trees.length} yeni ağaç (${groups.filter((g) => g.trees.length).map((g) => `${g.trees.length} ${g.short}`).join(', ')})`;
   const text = [
-    `${trees.length} kişi ağacını kurdu:`,
+    `${trees.length} kişi ağacını kurdu.`,
     '',
-    ...trees.map((t) => `• ${t.name} (${trTime(t.created_at)})\n  https://kimtanir.surakaraali.dev/a/${t.id}`),
-    '',
-    `Şu ana kadar kurulan ağaç: ${total}`,
+    ...groups.filter((g) => g.trees.length).flatMap((g) => [
+      `${g.title.toLocaleUpperCase('tr')} (${g.trees.length})`,
+      ...g.trees.map((t) => `• ${t.name} (${trTime(t.created_at)})\n  https://kimtanir.surakaraali.dev/a/${t.id}`),
+      '',
+    ]),
+    `Şu ana kadar kurulan ağaç: ${groups.reduce((sum, g) => sum + g.total, 0)}`,
+    ...groups.map((g) => `• ${g.title}: ${g.total}`),
     '',
   ].join('\n');
   return mime({ from, to, subject, text, now });
@@ -50,7 +57,7 @@ export function batchMail({ from, to, trees, total, now = new Date() }) {
 export async function takeBatch(db) {
   const mark = await db.prepare("SELECT value FROM meta WHERE key = 'notified_tree'").first();
   if (!mark) return null;
-  const { results } = await db.prepare('SELECT rowid AS r, id, owner_name AS name, created_at FROM trees WHERE rowid > ? ORDER BY rowid LIMIT ?')
+  const { results } = await db.prepare('SELECT rowid AS r, id, owner_name AS name, kind, created_at FROM trees WHERE rowid > ? ORDER BY rowid LIMIT ?')
     .bind(mark.value, BATCH).all();
   if (results.length < BATCH) return null;
   const last = results[BATCH - 1].r;
@@ -64,8 +71,8 @@ export async function notifyNewTree(env, db) {
   const batch = await takeBatch(db);
   if (!batch) return;
   try {
-    const { n } = await db.prepare('SELECT COUNT(*) AS n FROM trees').first();
-    await sendMail(env, batchMail({ from: env.NOTIFY_FROM, to: env.NOTIFY_TO, trees: batch.trees, total: n }));
+    const { results: totals } = await db.prepare('SELECT kind, COUNT(*) AS n FROM trees GROUP BY kind').all();
+    await sendMail(env, batchMail({ from: env.NOTIFY_FROM, to: env.NOTIFY_TO, trees: batch.trees, totals }));
   } catch (e) {
     console.error('toplu ağaç maili gitmedi', e);
     await db.prepare("UPDATE meta SET value = ? WHERE key = 'notified_tree' AND value = ?").bind(batch.from, batch.last).run();
